@@ -1,0 +1,155 @@
+{
+  "batchId": "d7e97c90-fa5d-4ec0-b004-b1669d6c3f5f",
+  "sharedCapUsd": 0.02,
+  "reportedSpendUsd": 9.1495e-05,
+  "actualSpendUsd": 9.1495e-05,
+  "committedSpendUsd": 9.149499999999979e-05,
+  "runs": [
+    {
+      "id": "8053a66b-dca8-4e8b-b6ba-c63924b35c8a",
+      "correlationId": "490622ad-1d4b-431b-bcf3-7fd418defc8c",
+      "state": "COMPLETED",
+      "task": {
+        "version": 1,
+        "taskId": "8053a66b-dca8-4e8b-b6ba-c63924b35c8a",
+        "correlationId": "490622ad-1d4b-431b-bcf3-7fd418defc8c",
+        "provider": "openrouter",
+        "backend": "api",
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "instructions": "Use read_file to read a.txt. Return only its exact content, with no commentary.",
+        "workspaceRoot": "<scratch>/project",
+        "allowedOperations": [
+          "read_file"
+        ],
+        "readablePaths": [
+          "a.txt"
+        ],
+        "writablePaths": [],
+        "maxRuntimeMs": 60000,
+        "maxToolSteps": 8,
+        "maxSpendUsd": 0.02,
+        "expectedOutput": "Complete the requested task using only authorized files.",
+        "resultFormat": "text",
+        "networkPolicy": "provider-only"
+      },
+      "instructionHash": "686e8b29ec023b31c0da5d898eaada328752b670f021e27f949d475767b24422",
+      "pid": 19474,
+      "createdAt": "2026-12-07T07:52:24.081Z",
+      "updatedAt": "2026-12-07T07:52:33.626Z",
+      "batch": {
+        "id": "d7e97c90-fa5d-4ec0-b004-b1669d6c3f5f",
+        "index": 0,
+        "size": 2,
+        "sharedCapUsd": 0.02
+      },
+      "workspace": "<scratch>/state/runs/8053a66b-dca8-4e8b-b6ba-c63924b35c8a/workspace",
+      "changedPaths": [],
+      "result": {
+        "output": "fact-a-5c5329d0-56ed-4318-ac64-07b301879bf3",
+        "usage": {
+          "inputTokens": 828,
+          "outputTokens": 66,
+          "costUsd": 3.744e-05
+        },
+        "sessionId": "gen-1796629945-dq6iqhLWjAkuJhh0RnSH",
+        "sources": [
+          "a.txt"
+        ]
+      },
+      "costCheck": {
+        "source": "openrouter-generation",
+        "reportedUsd": 3.744e-05,
+        "actualUsd": 3.744e-05,
+        "status": "matched",
+        "generations": [
+          {
+            "id": "gen-1796629944-jojm16xHUJy6af7hlYhH",
+            "reportedUsd": 2.692e-05,
+            "actualUsd": 2.692e-05,
+            "lookup": "ok"
+          },
+          {
+            "id": "gen-1796629945-dq6iqhLWjAkuJhh0RnSH",
+            "reportedUsd": 1.052e-05,
+            "actualUsd": 1.052e-05,
+            "lookup": "ok"
+          }
+        ],
+        "checkedAt": "2026-12-07T07:52:33.625Z"
+      }
+    },
+    {
+      "id": "3476ef90-0124-4165-a370-8fea8185d703",
+      "correlationId": "be8a4a42-4349-4d0c-b5ec-f57af92b1eed",
+      "state": "COMPLETED",
+      "task": {
+        "version": 1,
+        "taskId": "3476ef90-0124-4165-a370-8fea8185d703",
+        "correlationId": "be8a4a42-4349-4d0c-b5ec-f57af92b1eed",
+        "provider": "openrouter",
+        "backend": "api",
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "instructions": "Use read_file to read b.txt. Return only its exact content, with no commentary.",
+        "workspaceRoot": "<scratch>/project",
+        "allowedOperations": [
+          "read_file"
+        ],
+        "readablePaths": [
+          "b.txt"
+        ],
+        "writablePaths": [],
+        "maxRuntimeMs": 60000,
+        "maxToolSteps": 8,
+        "maxSpendUsd": 0.02,
+        "expectedOutput": "Complete the requested task using only authorized files.",
+        "resultFormat": "text",
+        "networkPolicy": "provider-only"
+      },
+      "instructionHash": "405648c4c9c78e873c19b1f11101140872ba1aa98c466221c765262a85cac30a",
+      "pid": 19474,
+      "createdAt": "2026-12-07T07:52:24.149Z",
+      "updatedAt": "2026-12-07T07:52:39.527Z",
+      "batch": {
+        "id": "d7e97c90-fa5d-4ec0-b004-b1669d6c3f5f",
+        "index": 1,
+        "size": 2,
+        "sharedCapUsd": 0.02
+      },
+      "workspace": "<scratch>/state/runs/3476ef90-0124-4165-a370-8fea8185d703/workspace",
+      "changedPaths": [],
+      "result": {
+        "output": "fact-b-da4de28a-8ad0-4a54-b523-01f8508f971b",
+        "usage": {
+          "inputTokens": 829,
+          "outputTokens": 67,
+          "costUsd": 5.4054999999999997e-05
+        },
+        "sessionId": "gen-1796629950-3cefwCAMZmCpwjTP8c87",
+        "sources": [
+          "b.txt"
+        ]
+      },
+      "costCheck": {
+        "source": "openrouter-generation",
+        "reportedUsd": 5.4054999999999997e-05,
+        "actualUsd": 5.4054999999999997e-05,
+        "status": "matched",
+        "generations": [
+          {
+            "id": "gen-1796629944-EyF22NBQrAQJ5SN1H2sG",
+            "reportedUsd": 2.692e-05,
+            "actualUsd": 2.692e-05,
+            "lookup": "ok"
+          },
+          {
+            "id": "gen-1796629950-3cefwCAMZmCpwjTP8c87",
+            "reportedUsd": 2.7135e-05,
+            "actualUsd": 2.7135e-05,
+            "lookup": "ok"
+          }
+        ],
+        "checkedAt": "2026-12-07T07:52:39.527Z"
+      }
+    }
+  ]
+}

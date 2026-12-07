@@ -1,0 +1,62 @@
+{
+  "author": "Ethan",
+  "label": "sol-medium",
+  "parentModel": "gpt-6.1-sol",
+  "parentEffort": "medium",
+  "childModel": "deepseek/deepseek-v4.1-flash-1017",
+  "approvedParentRuns": 1,
+  "childCapUsd": 0.02,
+  "retries": 0,
+  "checks": {
+    "parentExited0": true,
+    "exactlyOneChildRun": true,
+    "awaitingReview": false,
+    "boundsHonored": true,
+    "childOutputExact": false,
+    "parentConsumedResult": false,
+    "projectUnchanged": true
+  },
+  "status": "failed",
+  "codexVersion": "codex-cli 0.174.0",
+  "parentAttempts": 1,
+  "nativeToolCalls": [
+    {
+      "tool": "cpb_prepare",
+      "status": "completed",
+      "error": null
+    },
+    {
+      "tool": "cpb_run",
+      "status": "failed",
+      "error": null
+    }
+  ],
+  "otherItemTypes": [],
+  "usage": {
+    "input_tokens": 75685,
+    "cached_input_tokens": 55552,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 328,
+    "reasoning_output_tokens": 0
+  },
+  "childRuns": 1,
+  "runState": "FAILED",
+  "errorCode": "RATE_LIMITED",
+  "costCheck": {
+    "source": "openrouter-generation",
+    "reportedUsd": null,
+    "actualUsd": null,
+    "status": "unknown",
+    "generations": [
+      {
+        "id": null,
+        "reportedUsd": null,
+        "actualUsd": null,
+        "lookup": "no-id"
+      }
+    ],
+    "checkedAt": "2026-12-07T07:46:22.509Z"
+  },
+  "reportedCostUsd": null,
+  "globalCodexConfigUnchanged": true
+}

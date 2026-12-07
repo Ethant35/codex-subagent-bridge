@@ -1,0 +1,54 @@
+{
+  "author": "Ethan",
+  "approved": "1 batch, 2 tasks, $0.02 shared cap, no retries",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "status": "passed-with-trim",
+  "exitCode": 0,
+  "states": [
+    "COMPLETED",
+    "COMPLETED"
+  ],
+  "errors": [
+    null,
+    null
+  ],
+  "outputsExact": [
+    false,
+    false
+  ],
+  "reportedSpendUsd": 9.1495e-05,
+  "actualSpendUsd": 9.1495e-05,
+  "committedSpendUsd": 9.149499999999979e-05,
+  "perRunCostCheck": [
+    {
+      "reportedUsd": 3.744e-05,
+      "actualUsd": 3.744e-05,
+      "status": "matched"
+    },
+    {
+      "reportedUsd": 5.4054999999999997e-05,
+      "actualUsd": 5.4054999999999997e-05,
+      "status": "matched"
+    }
+  ],
+  "routePrices": [
+    {
+      "source": "[OMITTED]",
+      "hosts": 3,
+      "promptUsdPerToken": 7.84e-08,
+      "completionUsdPerToken": 2.5e-07
+    },
+    {
+      "source": "[OMITTED]",
+      "hosts": 3,
+      "promptUsdPerToken": 7.84e-08,
+      "completionUsdPerToken": 2.5e-07
+    }
+  ],
+  "providerRequests": 4,
+  "outputsMatchAfterTrailingNewlineTrim": [
+    true,
+    true
+  ],
+  "note": "Strict check failed only because the child dropped the final newline of each fact; content matched exactly after trimming (same comparison as the existing live tests). routePrices.source was masked by the store privacy filter; the field is renamed priceSource in the same PR. Actual cost from GET /api/v1/generation matched the reported cost for every request with a normal inference key."
+}
