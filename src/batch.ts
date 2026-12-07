@@ -14,6 +14,8 @@ export interface BatchResult {
   sharedCapUsd: number;
   /** Sum of provider-reported costs over every request in the batch, or null when any request had no reported cost. */
   reportedSpendUsd: number | null;
+  /** Sum of actual costs from the OpenRouter generation endpoint, or null when any lookup failed. */
+  actualSpendUsd: number | null;
   /** Upper bound charged against the shared cap, including full reservations for unknown costs. */
   committedSpendUsd: number;
   runs: Run[];
@@ -81,5 +83,8 @@ export async function delegateBatch(tasks: Task[], sharedCapUsd: number, store: 
   };
   await Promise.all(Array.from({ length: Math.min(BATCH_CONCURRENCY, checked.length) }, worker));
   const reportedSpendUsd = pool.hasUnknownCost() ? null : pool.reportedUsd();
-  return { batchId, sharedCapUsd, reportedSpendUsd, committedSpendUsd: pool.committedUsd(), runs };
+  // Runs that sent no request have no costCheck and cost nothing.
+  const actual = runs.map(r => (r.costCheck ? r.costCheck.actualUsd : 0));
+  const actualSpendUsd = actual.some(v => v === null) ? null : actual.reduce<number>((a, v) => a + v!, 0);
+  return { batchId, sharedCapUsd, reportedSpendUsd, actualSpendUsd, committedSpendUsd: pool.committedUsd(), runs };
 }

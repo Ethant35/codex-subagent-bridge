@@ -122,6 +122,7 @@ export function humanOutput(value:unknown):string {
   } else if(v.state){
     lines.push(`Run ${v.id}: ${v.state}`);
     if(v.result){lines.push(v.result.output,`Reported cost: ${v.result.usage?.costUsd??'unknown'} USD`);}
+    if(v.costCheck){lines.push(`${v.result?'':`Reported cost: ${v.costCheck.reportedUsd??'unknown'} USD\n`}Actual cost (OpenRouter generation lookup): ${v.costCheck.actualUsd??'unknown'} USD (${v.costCheck.status})`);}
     if(v.changedPaths?.length)lines.push(`Changed files: ${v.changedPaths.join(', ')}`);
     lines.push(`Inspect: cpb inspect ${v.id} --human`);
     if(v.state==='AWAITING_REVIEW'){

@@ -12,6 +12,7 @@ import { runClaude } from './providers/claude.js';
 import { safeText } from './redact.js';
 import { saveProposal } from './review.js';
 import type { SpendPool } from './budget.js';
+import { checkActualCost } from './providers/openrouter-cost.js';
 
 export interface DelegateOptions { budget?: SpendPool; batch?: NonNullable<Run['batch']> }
 
@@ -68,6 +69,7 @@ export async function delegate(value: unknown, store = new Store(), externalSign
   let release: (() => void) | undefined;
   let capabilityPath: string | undefined;
   let finalizationError: BridgeError | undefined;
+  const billing: NonNullable<import('./types.js').ProviderContext['billing']> = [];
   try {
     while (!(release = store.acquire(run.id))) await delay(50, undefined, { signal: controller.signal });
     checkpoint();
@@ -86,7 +88,7 @@ export async function delegate(value: unknown, store = new Store(), externalSign
     // Capability lives in a private directory; exact instructions are preserved for the subprocess.
     fs.writeFileSync(capabilityPath, JSON.stringify(config), { mode: 0o600, flag: 'wx' });
     const tools = new FileTools(config);
-    const ctx = { task, workspace, signal: controller.signal, configPath: capabilityPath, tools, event: (type: string, detail: unknown) => store.event(run.id, type, detail), ...(options.budget ? { budget: options.budget } : {}) };
+    const ctx = { task, workspace, signal: controller.signal, configPath: capabilityPath, tools, event: (type: string, detail: unknown) => store.event(run.id, type, detail), ...(options.budget ? { budget: options.budget } : {}), billing };
     checkpoint();
     const result: ProviderResult = await (task.provider === 'openrouter' ? runOpenRouter(ctx) : runClaude(ctx));
     checkpoint();
@@ -115,6 +117,12 @@ export async function delegate(value: unknown, store = new Store(), externalSign
     externalSignal?.removeEventListener('abort', cancel);
     process.removeListener('SIGTERM', cancel);
     process.removeListener('SIGINT', cancel);
+
+    // After the outcome is fixed and timers are cleared, so a slow lookup cannot change the run state.
+    if (task.provider === 'openrouter' && billing.length) {
+      try { run.costCheck = await checkActualCost(billing, process.env.OPENROUTER_API_KEY); }
+      catch { /* checkActualCost reports failures as unknown; never fail the run here. */ }
+    }
 
     let capabilityCleanupFailed = false;
     if (capabilityPath) {

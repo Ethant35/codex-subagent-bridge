@@ -147,6 +147,8 @@ export async function runOpenRouter(ctx:ProviderContext):Promise<ProviderResult>
     } finally {
       // Failed, cancelled or cost-less requests keep their full worst-case reservation.
       ticket?.settle(reported);
+      // Every sent request is listed; a missing generation ID makes the actual cost unknown.
+      ctx.billing?.push({id:isRecord(payload)&&typeof payload.id==='string'?payload.id:null,reportedUsd:reported});
     }
     if(!isRecord(payload))throw new BridgeError('MALFORMED_RESPONSE','OpenRouter returned an invalid completion response');
     const data=payload as CompletionResponse;

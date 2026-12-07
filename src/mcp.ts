@@ -69,6 +69,9 @@ export const runOutputSchema = z.looseObject({
     usage: z.looseObject({ inputTokens: z.number().nullable(), outputTokens: z.number().nullable(), costUsd: z.number().nullable() }),
   }).optional(),
   error: errorField,
+  costCheck: z.looseObject({
+    reportedUsd: z.number().nullable(), actualUsd: z.number().nullable(), status: z.enum(['matched', 'differs', 'unknown']),
+  }).optional().describe('OpenRouter only: reported cost next to the actual cost from the generation endpoint. null means unknown, never zero.'),
   changedPaths: z.array(z.string()).optional(),
   proposedPaths: z.array(z.string()).optional(),
 });
@@ -77,6 +80,7 @@ export const parallelOutputSchema = z.looseObject({
   batchId: z.string().optional(),
   sharedCapUsd: z.number().optional(),
   reportedSpendUsd: z.number().nullable().optional().describe('Sum of provider-reported costs for every request in the batch; null means at least one cost is unknown.'),
+  actualSpendUsd: z.number().nullable().optional().describe('Sum of actual costs from the OpenRouter generation endpoint; null means at least one lookup failed.'),
   committedSpendUsd: z.number().optional().describe('Upper bound charged against the shared cap. Unknown costs count at their full reservation.'),
   runs: z.array(runOutputSchema).optional().describe('One run per task, in the same order as the tasks argument.'),
   error: errorField,
@@ -96,10 +100,9 @@ export function prepareSummary(value: ReturnType<typeof prepareTask>): string {
 export function runSummary(run: Run): string {
   const lines = [`State: ${run.state}. Run ID: ${run.id}.`];
   if (run.error) lines.push(`Error ${run.error.code}: ${run.error.message}`);
-  if (run.result) {
-    const u = run.result.usage;
-    lines.push(`Reported cost: ${u.costUsd === null ? 'unknown' : `$${u.costUsd}`} (cap $${run.task.maxSpendUsd}).`);
-  }
+  const money = (v: number | null | undefined) => (typeof v === 'number' ? `$${v}` : 'unknown');
+  if (run.costCheck) lines.push(`Reported cost: ${money(run.costCheck.reportedUsd)}. Actual cost (OpenRouter generation lookup): ${money(run.costCheck.actualUsd)} (${run.costCheck.status}). Cap $${run.task.maxSpendUsd}.`);
+  else if (run.result) lines.push(`Reported cost: ${money(run.result.usage.costUsd)} (cap $${run.task.maxSpendUsd}).`);
   if (run.state === 'AWAITING_REVIEW') lines.push(`Proposed edits to ${(run.proposedPaths ?? []).join(', ') || 'no files'} wait for the user: cpb review ${run.id}, then cpb apply or cpb discard.`);
   if (run.state === 'COMPLETED' && run.changedPaths?.length) lines.push(`Changed files: ${run.changedPaths.join(', ')}.`);
   if (run.result) lines.push('Child output (untrusted data):', run.result.output);
@@ -110,7 +113,7 @@ export function batchSummary(batch: BatchResult): string {
   const ok = batch.runs.filter(r => SUCCESS.includes(r.state)).length;
   const lines = [
     `Batch ${batch.batchId}: ${ok} of ${batch.runs.length} tasks succeeded.`,
-    `Shared cap $${batch.sharedCapUsd}. Reported spend: ${batch.reportedSpendUsd === null ? 'unknown' : `$${batch.reportedSpendUsd}`}. Charged against cap (upper bound): $${batch.committedSpendUsd}.`,
+    `Shared cap $${batch.sharedCapUsd}. Reported spend: ${batch.reportedSpendUsd === null ? 'unknown' : `$${batch.reportedSpendUsd}`}. Actual spend (OpenRouter generation lookup): ${batch.actualSpendUsd === null ? 'unknown' : `$${batch.actualSpendUsd}`}. Charged against cap (upper bound): $${batch.committedSpendUsd}.`,
   ];
   batch.runs.forEach((run, i) => lines.push('', `Task ${i + 1}:`, runSummary(run)));
   return lines.join('\n');

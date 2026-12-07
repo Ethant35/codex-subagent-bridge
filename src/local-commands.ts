@@ -70,6 +70,7 @@ export function diagnostics(store:Store|undefined,id?:string) {
       backend:['api','sdk','cli'].includes(run.task.backend)?run.task.backend:'unknown',
       createdAt:run.createdAt,updatedAt:run.updatedAt,errorCode:run.error?safeCode(run.error.code):null,
       changedFileCount:Array.isArray(run.changedPaths)?run.changedPaths.length:0,usage,
+      costCheck:run.costCheck?{status:['matched','differs','unknown'].includes(run.costCheck.status)?run.costCheck.status:'unknown',reportedUsd:number(run.costCheck.reportedUsd),actualUsd:number(run.costCheck.actualUsd)}:null,
     },
     privacy:'No prompts, file contents, paths, outputs, or credentials are included.',
   };

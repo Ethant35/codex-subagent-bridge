@@ -8,6 +8,7 @@
 - Return execution errors from `cpb_delegate` and `cpb_run` as structured error results.
 - Add parallel delegation: `cpb_run_parallel` (MCP) and `cpb run-parallel` (CLI) run 2-8 independent OpenRouter tasks, two at a time, under one shared cap. Each request reserves its worst-case cost from the shared pool and settles to the reported cost; unknown costs stay charged in full. Each task reports separately and can be cancelled alone. Batches that share write targets are refused. See [docs/parallel-delegation.md](docs/parallel-delegation.md).
 - Output schemas also admit the `{ error }` shape, because MCP clients validate `structuredContent` on error results too.
+- After each OpenRouter run, look up each request's actual cost through `GET /api/v1/generation?id=` and store `costCheck` next to the reported cost. A failed lookup is `unknown` (`null`), never zero. Shown in run summaries, human output, `cpb diagnose` and batch totals. See [docs/actual-cost.md](docs/actual-cost.md).
 
 ## 1.3.2 — 2026-10-29
 
