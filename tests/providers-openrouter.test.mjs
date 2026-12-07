@@ -112,7 +112,10 @@ test('controlled successful read preserves exact instructions and executes one a
   assert.equal(requests.filter((request) => request.method === 'POST').length, 2);
   assert.equal(requests[1].body.messages.find((message) => message.role === 'user').content, instructions);
   assert.equal(requests[1].body.max_tokens <= 4096, true);
-  assert.equal(requests[1].body.provider.allow_fallbacks, false);
+  assert.equal(requests[1].body.provider.allow_fallbacks, true);
+  assert.equal(requests[1].body.provider.require_parameters, true);
+  assert.ok(requests[1].body.provider.max_price, 'fallback routes stay under the price ceiling');
+  assert.equal(requests[1].body.models, undefined, 'no alternate model list');
   assert.deepEqual(toolCalls, [{ name: 'read_file', args: { path: 'fact.txt' } }]);
   assert.equal(requests[2].body.messages.find((message) => message.role === 'tool').content, 'nonce: 7c19\n');
   assert.equal(result.output, 'done');
@@ -249,7 +252,7 @@ test('structured pricing overrides use conservative rates without weakening prov
     const result=await runOpenRouter(context());assert.equal(result.output,'done');
     assert.equal(requests.length,2);
     assert.deepEqual(requests[1].body.provider.max_price,{prompt:4,completion:6,request:0});
-    assert.equal(requests[1].body.provider.allow_fallbacks,false);
+    assert.equal(requests[1].body.provider.allow_fallbacks,true);
   });
 });
 
@@ -270,7 +273,7 @@ test('omitted request price requires explicit zero request-price routing cap',as
     assert.equal(requests.length,2);
     assert.equal(requests[1].body.provider.max_price.request,0);
     assert.equal(requests[1].body.provider.require_parameters,true);
-    assert.equal(requests[1].body.provider.allow_fallbacks,false);
+    assert.equal(requests[1].body.provider.allow_fallbacks,true);
   });
 });
 for(const request of [null,'', 'invalid','-1','0.1'])test(`invalid or nonzero base request price ${JSON.stringify(request)} blocks inference`,async()=>{

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Allow OpenRouter provider fallback among hosts of the same model, under the existing `max_price` ceiling. A live native-parent check on 2026-12-06 failed with `RATE_LIMITED` from one upstream host while dozens of other hosts were healthy. The bridge still makes no inference retries, sends no alternate model list and rejects a changed model.
 - Add `cpb_run`, the paid second step for native parents. It takes the same arguments as `cpb_prepare` plus `maxSpendUsd` and `userApprovedSpend: true`, so parents no longer copy the generated envelope between calls. `cpb_delegate` is unchanged for complete envelopes.
 - Declare an `outputSchema` for every parent tool, describe every `cpb_prepare`/`cpb_run` input field, and send MCP server instructions that state the two-step flow and where the result is.
 - Add a second plain-text summary block to each result (state, run ID, reported cost, review steps and the child output). The first text block stays the exact JSON of `structuredContent`.
