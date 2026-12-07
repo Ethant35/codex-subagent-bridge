@@ -131,7 +131,9 @@ export async function runOpenRouter(ctx:ProviderContext):Promise<ProviderResult>
       max_tokens:maxTokens,
       usage:{include:true},
       provider:{
-        allow_fallbacks:false,
+        // Other hosts of the same model may serve a request one host refuses (e.g. HTTP 429).
+        // max_price still excludes any costlier route, and MODEL_CHANGED still rejects another model.
+        allow_fallbacks:true,
         require_parameters:true,
         ...(task.maxSpendUsd!==null?{max_price:{prompt:promptPrice*1_000_000,completion:completionPrice*1_000_000,request:0}}:{}),
       },
