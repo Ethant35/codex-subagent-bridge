@@ -6,7 +6,7 @@ Author: Ethan. Updated 2026-12-06.
 
 Latest release: [v1.3.2](https://github.com/Ethant35/codex-subagent-bridge/releases/tag/v1.3.2). Its records are `RELEASE_ARTIFACT.json`, `PUBLICATION_VERIFICATION.json` and `evidence/production-1.3.2`. Cut a new release only when Ethan asks.
 
-## Unreleased on main (PRs #16–#22)
+## Unreleased on main (PRs #16–#23)
 
 1. **Parent tool reliability (#16).** `cpb_run` takes the `cpb_prepare` arguments plus `maxSpendUsd` and `userApprovedSpend: true`. Every tool declares an `outputSchema` that also admits `{error}`. Inputs are described, the server sends instructions, and results add a plain summary block.
 2. **Parallel delegation (#17).** `cpb_run_parallel` and `cpb run-parallel` run 2–8 OpenRouter tasks, two at a time, under one shared cap with worst-case reservations. See `docs/parallel-delegation.md`.
@@ -25,7 +25,8 @@ The full suite has 225 tests, 23 existing external skips and 0 failures.
 
 ## Not verified
 
-- **Claude adapter live.** Ethan uses a Claude subscription only, with no API key. Subscription routes stay blocked under Anthropic's prior-approval guidance, so the adapter remains experimental. The dry run passes 9 of 9 checks.
+- **Claude adapter: subscription CLI verified locally only.** Ethan approved using his subscription. The test ran 5 runs on `claude-haiku-5-5`, CLI backend only, from a local build with an uncommitted override. Results: read, forbidden-write, invalid-model and cancel passed. Edit-review reached `AWAITING_REVIEW` live, but its local apply step crashed on a harness artifact. The evidence is in `evidence/live-2026-12-06/claude-cli-subscription`. **Shipped code still blocks subscription routes.** Unblocking needs Anthropic's approval for this bridge. The SDK backend and API-key mode remain live-unverified.
+- **Open bug: redaction fragility.** `redact.ts` treats any environment value whose variable name contains KEY, TOKEN, SECRET, PASSWORD or CREDENTIAL as a secret, if the value is 4 or more characters. A harmless value such as `GIT_CREDENTIAL_HELPER=store` would therefore be redacted inside saved run records and could corrupt them (`STORE_CORRUPT`). This was found during the Claude check.
 - Live cancellation inside a batch, and a native parent delegating to Claude.
 
 ## Rules

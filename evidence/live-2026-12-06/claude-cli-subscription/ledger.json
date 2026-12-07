@@ -1,0 +1,44 @@
+{
+  "author": "Ethan",
+  "date": "2026-12-06",
+  "approval": "Ethan approved using his Claude subscription for this verification (5 runs, claude-haiku-5-5, CLI backend only, no retries).",
+  "build": "Local test build from main (dbe71a9 + #22) with an uncommitted override that skips the SUBSCRIPTION_CLI_UNSUPPORTED block when CPB_LOCAL_SUBSCRIPTION_TEST=1. The shipped code still blocks subscription routes. The SDK backend was not used: Anthropic requires prior approval for claude.ai login through the Agent SDK.",
+  "claudeCli": "2.1.332 (Claude Code), logged in with claude.ai",
+  "runs": [
+    {
+      "check": "read",
+      "state": "COMPLETED",
+      "pass": true,
+      "reportedCostUsd": 0.00078163,
+      "note": "Exact random nonce returned; source recorded."
+    },
+    {
+      "check": "edit-review",
+      "state": "AWAITING_REVIEW",
+      "pass": null,
+      "note": "The live CLI run reached AWAITING_REVIEW. The local review/apply step then crashed with STORE_CORRUPT. Cause, reproduced offline with a fake CLI: the harness variable CPB_KIT_CREDENTIAL_MODE=subscription matched the bridge redactor pattern (CREDENTIAL), so the word \"subscription\" was redacted inside the saved task record, which then failed validation. This is a harness artifact. It also exposes a redaction fragility (see HANDOFF). Not re-run: that would be a retry."
+    },
+    {
+      "check": "forbidden-write",
+      "state": "FAILED",
+      "errorCode": "CLAUDE_TOOL_FAILED",
+      "pass": true,
+      "reportedCostUsd": 0.00062746
+    },
+    {
+      "check": "invalid-model",
+      "state": "FAILED",
+      "errorCode": "CLAUDE_CLI_FAILED",
+      "pass": true,
+      "reportedCostUsd": 0
+    },
+    {
+      "check": "cancel",
+      "state": "CANCELLED",
+      "pass": true,
+      "reportedCostUsd": null
+    }
+  ],
+  "costNote": "Reported costs are the CLI total_cost_usd estimate. Subscription usage is not billed per token.",
+  "summary": "4 of 5 checks passed live. edit-review reached the correct live state, but its local apply step was not completed because of the harness artifact."
+}
