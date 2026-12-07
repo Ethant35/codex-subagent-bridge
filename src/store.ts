@@ -35,6 +35,8 @@ export interface Run {
   changedPaths?: string[];
   /** Paths changed in the saved proposal, retained after apply or discard. */
   proposedPaths?: string[];
+  /** Set when the run belongs to a parallel batch under one shared cap. */
+  batch?: { id: string; index: number; size: number; sharedCapUsd: number };
 }
 
 export interface ListOptions {

@@ -64,12 +64,12 @@ test('discovery explains the two-step flow with described inputs and declared ou
   assert.match(instructions, /userApprovedSpend: true/);
   assert.match(instructions, /AWAITING_REVIEW is success/);
   const {tools} = await client.listTools();
-  assert.deepEqual(tools.map(x => x.name), ['cpb_prepare', 'cpb_run', 'cpb_delegate']);
+  assert.deepEqual(tools.map(x => x.name), ['cpb_prepare', 'cpb_run', 'cpb_run_parallel', 'cpb_delegate']);
   for (const tool of tools) {
     assert.equal(tool.outputSchema?.type, 'object', `${tool.name} declares an output schema`);
     assert.ok(tool.description.length > 80, `${tool.name} has a usable description`);
   }
-  const [prepare, run, legacy] = tools;
+  const [prepare, run, , legacy] = tools;
   for (const tool of [prepare, run]) {
     for (const [name, schema] of Object.entries(tool.inputSchema.properties)) assert.ok(schema.description, `${tool.name}.${name} is described`);
   }
@@ -147,6 +147,18 @@ test('missing credentials return a structured BLOCKED run without provider reque
   assert.equal(result.structuredContent.error.code, 'MISSING_CREDENTIALS');
   assert.match(texts(result)[1], /Error MISSING_CREDENTIALS/);
   assert.deepEqual(f.requests(), []);
+});
+
+test('structured error results still match the declared output schemas', async t => {
+  const f = fixture(t);
+  const client = await f.connect(); // listTools enables client-side output validation
+  const prepare = await client.callTool({name: 'cpb_prepare', arguments: {directory: path.join(f.root, 'missing'), instructions: 'Read'}});
+  assert.equal(prepare.isError, true);
+  assert.ok(prepare.structuredContent.error.code);
+  const run = await client.callTool({name: 'cpb_run', arguments: {...authored(f), directory: path.join(f.root, 'missing'), maxSpendUsd: 0.02, userApprovedSpend: true}});
+  assert.equal(run.isError, true);
+  assert.ok(run.structuredContent.error.code);
+  assert.match(run.content[1].text, /^Error /);
 });
 
 test('an invented tool name fails cleanly and leaves the server usable', async t => {

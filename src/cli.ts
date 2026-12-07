@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {saveTask,start,consentedTask,humanOutput} from './guided.js';
+import {printable,saveTask,start,consentedTask,humanOutput} from './guided.js';
 import {connectProject} from './project-connect.js';
 import { readTaskFile,validateLocalTask,createSample,diagnostics,recovery } from './local-commands.js';
 import { parseArgs } from 'node:util';
@@ -21,6 +21,7 @@ Usage:
   cpb connect --directory PROJECT [--trust-project] [--json]
   cpb task --directory PROJECT --read FILE --instructions TEXT --output FILE [--json]
   cpb run --task-file FILE --max-spend USD --consent-spend [--review-before-apply] [--json]
+  cpb run-parallel --task FILE --task FILE [...] --max-spend USD --consent-spend [--json]
   cpb review RUN_ID [--json]
   cpb apply RUN_ID --review-token TOKEN [--json]
   cpb discard RUN_ID [--json]
@@ -43,6 +44,7 @@ Quickstart: start -> validate -> run with explicit spending consent.
 connect is optional. For edits, add --review-before-apply to task or run.
 Repeat --read or --write for task file access. task creates a zero-budget envelope.
 New commands print text; --json gives JSON. Legacy commands keep JSON; --human gives text.
+run-parallel shares one cap across 2-8 OpenRouter tasks; each task reports separately.
 run creates new IDs each time. maxSpendUsd is an application cap, not an invoice guarantee.
 Sample data is local. Its maxSpendUsd is 0, so inference is disabled.
 CPB_HOME selects private records (default ~/.cpb). diagnose is safe to share.
@@ -70,9 +72,9 @@ async function toolServer(file:string) {
   await server.connect(new StdioServerTransport());
 }
 async function main() {
-  const {values,positionals}=parseArgs({allowPositionals:true,options:{help:{type:'boolean',short:'h'},version:{type:'boolean'},json:{type:'boolean'},human:{type:'boolean'},'trust-project':{type:'boolean'},'consent-spend':{type:'boolean'},'review-before-apply':{type:'boolean'},'review-token':{type:'string'},'max-spend':{type:'string'},instructions:{type:'string'},output:{type:'string'},read:{type:'string',multiple:true},write:{type:'string',multiple:true},provider:{type:'string'},backend:{type:'string'},model:{type:'string'},'task-file':{type:'string'},directory:{type:'string'},limit:{type:'string'},before:{type:'string'}}});
+  const {values,positionals}=parseArgs({allowPositionals:true,options:{help:{type:'boolean',short:'h'},version:{type:'boolean'},json:{type:'boolean'},human:{type:'boolean'},'trust-project':{type:'boolean'},'consent-spend':{type:'boolean'},'review-before-apply':{type:'boolean'},'review-token':{type:'string'},'max-spend':{type:'string'},instructions:{type:'string'},output:{type:'string'},read:{type:'string',multiple:true},write:{type:'string',multiple:true},provider:{type:'string'},backend:{type:'string'},model:{type:'string'},'task-file':{type:'string'},task:{type:'string',multiple:true},directory:{type:'string'},limit:{type:'string'},before:{type:'string'}}});
   const command=positionals[0];
-  human=!values.json&&(!!values.human||['start','connect','task','run','review','apply','discard'].includes(command??''));
+  human=!values.json&&(!!values.human||['start','connect','task','run','run-parallel','review','apply','discard'].includes(command??''));
   if(values.json&&values.human)throw new BridgeError('OUTPUT_CONFLICT','Choose --json or --human, not both');
   if(values.version){output({version:'1.3.2'});return;}
   if(values.help || !command){process.stdout.write(help);return;}
@@ -91,6 +93,18 @@ async function main() {
       validateLocalTask(task);
       if(human)process.stderr.write(humanOutput({review:task})+'Running one task. No automatic retry.\n');
       const {delegate}=await import('./runner.js');const run=await delegate(task);output(run);if(!['COMPLETED','AWAITING_REVIEW'].includes(run.state))process.exitCode=1;break;
+    }
+    case 'run-parallel': {
+      if(!values['consent-spend']||values['max-spend']===undefined)throw new BridgeError('SPEND_CONSENT_REQUIRED','run-parallel requires --max-spend USD (shared by all tasks) and --consent-spend. Each invocation starts new paid tasks.');
+      const files=values.task??[];
+      if(files.length<2)throw new BridgeError('MISSING_ARGUMENT','run-parallel requires at least two --task FILE options');
+      const tasks=files.map(file=>{const task=consentedTask(readTaskFile(file),values['max-spend'],true);validateLocalTask(task);return task;});
+      const [{delegateBatch,batchTasks},{Store},{batchSummary}]=await Promise.all([import('./batch.js'),import('./store.js'),import('./mcp.js')]);
+      const cap=Number(values['max-spend']);batchTasks(tasks,cap);
+      if(human)process.stderr.write(`Running ${tasks.length} tasks in parallel under one shared $${cap} cap. No automatic retry.\n`);
+      const result=await delegateBatch(tasks,cap,new Store());
+      if(human)process.stdout.write(printable(batchSummary(redact(result) as typeof result))+'\n');else output(result);
+      if(!result.runs.every(r=>['COMPLETED','AWAITING_REVIEW'].includes(r.state)))process.exitCode=1;break;
     }
     case 'review':
     case 'apply':

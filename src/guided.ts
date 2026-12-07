@@ -75,7 +75,7 @@ export function consentedTask(task:Task,cap:string|undefined,consent:boolean):Ta
   return parseTask({...task,taskId:randomUUID(),correlationId:randomUUID(),maxSpendUsd:value});
 }
 // Human output never interprets terminal controls supplied by a model, path, or error.
-const printable=(value:unknown)=>String(value??'').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g,c=>`\\u${c.charCodeAt(0).toString(16).padStart(4,'0')}`);
+export const printable=(value:unknown)=>String(value??'').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g,c=>`\\u${c.charCodeAt(0).toString(16).padStart(4,'0')}`);
 export function humanOutput(value:unknown):string {
   const v=value as Record<string,any>;
   const lines:string[]=[];

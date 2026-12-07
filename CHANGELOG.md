@@ -6,6 +6,8 @@
 - Declare an `outputSchema` for every parent tool, describe every `cpb_prepare`/`cpb_run` input field, and send MCP server instructions that state the two-step flow and where the result is.
 - Add a second plain-text summary block to each result (state, run ID, reported cost, review steps and the child output). The first text block stays the exact JSON of `structuredContent`.
 - Return execution errors from `cpb_delegate` and `cpb_run` as structured error results.
+- Add parallel delegation: `cpb_run_parallel` (MCP) and `cpb run-parallel` (CLI) run 2-8 independent OpenRouter tasks, two at a time, under one shared cap. Each request reserves its worst-case cost from the shared pool and settles to the reported cost; unknown costs stay charged in full. Each task reports separately and can be cancelled alone. Batches that share write targets are refused. See [docs/parallel-delegation.md](docs/parallel-delegation.md).
+- Output schemas also admit the `{ error }` shape, because MCP clients validate `structuredContent` on error results too.
 
 ## 1.3.2 — 2026-10-29
 
