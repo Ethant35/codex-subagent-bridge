@@ -57,6 +57,8 @@ async function withFetch(handler, action) {
   const requests = [];
   process.env.OPENROUTER_API_KEY = KEY;
   globalThis.fetch = async (input, init = {}) => {
+    // The free route-price lookup is covered by its own tests; here it falls back to catalog prices.
+    if (String(input).endsWith('/endpoints')) return new Response('not found', { status: 404 });
     const request = {
       url: String(input),
       method: init.method ?? 'GET',

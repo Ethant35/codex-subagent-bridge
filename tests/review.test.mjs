@@ -108,6 +108,7 @@ async function syntheticRun(f){
   const oldFetch=globalThis.fetch,oldKey=process.env.OPENROUTER_API_KEY;let requests=0;
   process.env.OPENROUTER_API_KEY='synthetic-review-key';
   globalThis.fetch=async(input,init)=>{
+    if(String(input).endsWith('/endpoints'))return new Response('not found',{status:404}); // route lookup falls back to catalog prices
     requests++;
     if(!init?.body)return Response.json({data:[{id:f.task.model,supported_parameters:['tools'],pricing:{prompt:'0.000001',completion:'0.000001',request:'0'}}]});
     const body=JSON.parse(init.body),done=body.messages.some(m=>m.role==='tool');
