@@ -1,6 +1,7 @@
 import { BridgeError, type ProviderContext, type ProviderResult } from '../types.js';
 import { toolSchemas } from '../file-tools.js';
 import { z } from 'zod';
+import type { SpendTicket } from '../budget.js';
 const BASE='https://openrouter.ai/api/v1';
 interface Model { id:string; supported_parameters?:string[]; pricing?:Record<string,unknown>; }
 interface CompletionResponse {
@@ -107,13 +108,19 @@ export async function runOpenRouter(ctx:ProviderContext):Promise<ProviderResult>
   for(let turn=0;turn<=task.maxToolSteps;turn++) {
     signal.throwIfAborted();
     let maxTokens=4096;
+    let ticket:SpendTicket|undefined;
     if(task.maxSpendUsd!==null) {
       if(!costKnown)throw new BridgeError('UNKNOWN_COST','Provider omitted cost; no further requests permitted under a spending limit','BLOCKED');
-      const remaining=task.maxSpendUsd-cost;
+      // A shared batch cap can leave less room than this task's own cap.
+      const remaining=Math.min(task.maxSpendUsd-cost,ctx.budget?.available() ?? Infinity);
       // Conservative byte-based input reserve plus protocol overhead; provider max_price restricts route pricing.
       const reserve=(Buffer.byteLength(JSON.stringify({messages,tools}))+4096)*promptPrice;
       maxTokens=Math.min(maxTokens,completionPrice===0?maxTokens:Math.floor((remaining-reserve)/completionPrice));
       if(remaining<=reserve || maxTokens<64)throw new BridgeError('BUDGET_EXHAUSTED','Remaining budget cannot cover the next bounded request','BLOCKED');
+      if(ctx.budget){
+        ticket=ctx.budget.reserve(reserve+maxTokens*completionPrice);
+        if(!ticket)throw new BridgeError('BUDGET_EXHAUSTED','Shared spending cap cannot cover the next bounded request','BLOCKED');
+      }
     }
     ctx.event('provider_request',{turn,model:task.model,maxTokens});
     const requestBody={
@@ -129,11 +136,18 @@ export async function runOpenRouter(ctx:ProviderContext):Promise<ProviderResult>
         ...(task.maxSpendUsd!==null?{max_price:{prompt:promptPrice*1_000_000,completion:completionPrice*1_000_000,request:0}}:{}),
       },
     };
-    const payload=await jsonRequest(BASE+'/chat/completions',{
-      method:'POST',
-      headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json','X-Title':'Codex Subagent Bridge'},
-      body:JSON.stringify(requestBody),
-    },signal);
+    let payload:unknown,reported:number|null=null;
+    try {
+      payload=await jsonRequest(BASE+'/chat/completions',{
+        method:'POST',
+        headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json','X-Title':'Codex Subagent Bridge'},
+        body:JSON.stringify(requestBody),
+      },signal);
+      if(isRecord(payload))reported=nullableNumber((payload as CompletionResponse).usage?.cost);
+    } finally {
+      // Failed, cancelled or cost-less requests keep their full worst-case reservation.
+      ticket?.settle(reported);
+    }
     if(!isRecord(payload))throw new BridgeError('MALFORMED_RESPONSE','OpenRouter returned an invalid completion response');
     const data=payload as CompletionResponse;
     if(data.error)throw new BridgeError('PROVIDER_ERROR','OpenRouter returned a provider error');

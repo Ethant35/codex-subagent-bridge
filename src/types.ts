@@ -13,6 +13,8 @@ export interface ProviderContext {
   task: Task; workspace: string; signal: AbortSignal; configPath: string;
   tools: { execute(name: string, args: unknown): Promise<string> };
   event(type: string, detail: unknown): void;
+  /** Shared cap for concurrent tasks in one batch. */
+  budget?: import('./budget.js').SpendPool;
 }
 export class BridgeError extends Error {
   constructor(public code: string, message: string, public state: State = 'FAILED') { super(message); this.name = 'BridgeError'; }

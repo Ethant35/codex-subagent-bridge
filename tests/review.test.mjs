@@ -184,7 +184,7 @@ test('MCP preparation and delegation retain review mode; no apply or discard too
   const client=new Client({name:'review-test',version:'1'});
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,args:['--require',preload,cli,'mcp'],env:{PATH:process.env.PATH,CPB_HOME:f.store.root},stderr:'pipe'}));
-    const tools=await client.listTools();assert.deepEqual(tools.tools.map(t=>t.name),['cpb_prepare','cpb_run','cpb_delegate']);
+    const tools=await client.listTools();assert.deepEqual(tools.tools.map(t=>t.name),['cpb_prepare','cpb_run','cpb_run_parallel','cpb_delegate']);
     const prepared=await client.callTool({name:'cpb_prepare',arguments:{directory:f.source,instructions:'Propose a change',writablePaths:['a.txt'],model:f.task.model,reviewBeforeApply:true}});assert.ok(!prepared.isError,JSON.stringify(prepared));
     assert.deepEqual(prepared.structuredContent,JSON.parse(prepared.content[0].text));
     const task=JSON.parse(prepared.content[0].text).task;assert.equal(task.reviewBeforeApply,true);assert.equal(task.maxSpendUsd,0);task.maxSpendUsd=0.02;

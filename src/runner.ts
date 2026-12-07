@@ -11,10 +11,13 @@ import { runOpenRouter } from './providers/openrouter.js';
 import { runClaude } from './providers/claude.js';
 import { safeText } from './redact.js';
 import { saveProposal } from './review.js';
+import type { SpendPool } from './budget.js';
+
+export interface DelegateOptions { budget?: SpendPool; batch?: NonNullable<Run['batch']> }
 
 const POLL_FAILURE = new BridgeError('STORE_CANCEL_CHECK_FAILED', 'Could not check local cancellation state; execution stopped for safety.', 'FAILED');
 
-export async function delegate(value: unknown, store = new Store(), externalSignal?: AbortSignal): Promise<Run> {
+export async function delegate(value: unknown, store = new Store(), externalSignal?: AbortSignal, options: DelegateOptions = {}): Promise<Run> {
   const task = parseTask(value); // Validation precedes run creation and all provider calls.
   const createdAt = new Date().toISOString();
   const run: Run = {
@@ -26,6 +29,7 @@ export async function delegate(value: unknown, store = new Store(), externalSign
     pid: process.pid,
     createdAt,
     updatedAt: createdAt,
+    ...(options.batch ? { batch: options.batch } : {}),
   };
   try {
     store.create(run);
@@ -82,7 +86,7 @@ export async function delegate(value: unknown, store = new Store(), externalSign
     // Capability lives in a private directory; exact instructions are preserved for the subprocess.
     fs.writeFileSync(capabilityPath, JSON.stringify(config), { mode: 0o600, flag: 'wx' });
     const tools = new FileTools(config);
-    const ctx = { task, workspace, signal: controller.signal, configPath: capabilityPath, tools, event: (type: string, detail: unknown) => store.event(run.id, type, detail) };
+    const ctx = { task, workspace, signal: controller.signal, configPath: capabilityPath, tools, event: (type: string, detail: unknown) => store.event(run.id, type, detail), ...(options.budget ? { budget: options.budget } : {}) };
     checkpoint();
     const result: ProviderResult = await (task.provider === 'openrouter' ? runOpenRouter(ctx) : runClaude(ctx));
     checkpoint();
