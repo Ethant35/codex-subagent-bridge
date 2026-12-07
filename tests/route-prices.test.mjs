@@ -96,6 +96,6 @@ test('completion requests use the healthy-route ceiling, cheapest-first routing 
     assert.equal(chat.provider.sort, 'price');
     assert.equal(chat.provider.allow_fallbacks, true);
     assert.equal(chat.models, undefined);
-    assert.deepEqual(events.find(e => e.type === 'route_prices').detail, {source: 'endpoints', hosts: 1, promptUsdPerToken: 0.000002, completionUsdPerToken: 0.000003});
+    assert.deepEqual(events.find(e => e.type === 'route_prices').detail, {priceSource: 'endpoints', hosts: 1, promptUsdPerToken: 0.000002, completionUsdPerToken: 0.000003});
   });
 });

@@ -1,0 +1,152 @@
+{
+ "8053a66b-dca8-4e8b-b6ba-c63924b35c8a": [
+  {
+   "at": "2026-12-07T07:52:24.108Z",
+   "type": "state",
+   "detail": {
+    "state": "RUNNING"
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:24.302Z",
+   "type": "route_prices",
+   "detail": {
+    "source": "[OMITTED]",
+    "hosts": 3,
+    "promptUsdPerToken": 7.84e-08,
+    "completionUsdPerToken": 2.5e-07
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:24.307Z",
+   "type": "provider_request",
+   "detail": {
+    "turn": 0,
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "maxTokens": 4096
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:25.882Z",
+   "type": "provider_response",
+   "detail": {
+    "generationId": "gen-1796629944-jojm16xHUJy6af7hlYhH",
+    "inputTokens": 376,
+    "outputTokens": 40,
+    "costUsd": 2.692e-05,
+    "turn": 0
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:25.897Z",
+   "type": "tool_allowed",
+   "detail": {
+    "name": "read_file",
+    "path": "a.txt",
+    "step": 1
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:25.901Z",
+   "type": "provider_request",
+   "detail": {
+    "turn": 1,
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "maxTokens": 4096
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:26.314Z",
+   "type": "provider_response",
+   "detail": {
+    "generationId": "gen-1796629945-dq6iqhLWjAkuJhh0RnSH",
+    "inputTokens": 452,
+    "outputTokens": 26,
+    "costUsd": 1.052e-05,
+    "turn": 1
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:33.633Z",
+   "type": "state",
+   "detail": {
+    "state": "COMPLETED"
+   }
+  }
+ ],
+ "3476ef90-0124-4165-a370-8fea8185d703": [
+  {
+   "at": "2026-12-07T07:52:24.174Z",
+   "type": "state",
+   "detail": {
+    "state": "RUNNING"
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:24.314Z",
+   "type": "route_prices",
+   "detail": {
+    "source": "[OMITTED]",
+    "hosts": 3,
+    "promptUsdPerToken": 7.84e-08,
+    "completionUsdPerToken": 2.5e-07
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:24.320Z",
+   "type": "provider_request",
+   "detail": {
+    "turn": 0,
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "maxTokens": 4096
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:30.495Z",
+   "type": "provider_response",
+   "detail": {
+    "generationId": "gen-1796629944-EyF22NBQrAQJ5SN1H2sG",
+    "inputTokens": 376,
+    "outputTokens": 40,
+    "costUsd": 2.692e-05,
+    "turn": 0
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:30.516Z",
+   "type": "tool_allowed",
+   "detail": {
+    "name": "read_file",
+    "path": "b.txt",
+    "step": 1
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:30.523Z",
+   "type": "provider_request",
+   "detail": {
+    "turn": 1,
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "maxTokens": 4096
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:32.257Z",
+   "type": "provider_response",
+   "detail": {
+    "generationId": "gen-1796629950-3cefwCAMZmCpwjTP8c87",
+    "inputTokens": 453,
+    "outputTokens": 27,
+    "costUsd": 2.7135e-05,
+    "turn": 1
+   }
+  },
+  {
+   "at": "2026-12-07T07:52:39.541Z",
+   "type": "state",
+   "detail": {
+    "state": "COMPLETED"
+   }
+  }
+ ]
+}
