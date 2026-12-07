@@ -15,6 +15,8 @@ export interface ProviderContext {
   event(type: string, detail: unknown): void;
   /** Shared cap for concurrent tasks in one batch. */
   budget?: import('./budget.js').SpendPool;
+  /** OpenRouter appends one entry per completion request, for the actual-cost check. */
+  billing?: Array<{ id: string | null; reportedUsd: number | null }>;
 }
 export class BridgeError extends Error {
   constructor(public code: string, message: string, public state: State = 'FAILED') { super(message); this.name = 'BridgeError'; }

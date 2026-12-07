@@ -37,6 +37,8 @@ export interface Run {
   proposedPaths?: string[];
   /** Set when the run belongs to a parallel batch under one shared cap. */
   batch?: { id: string; index: number; size: number; sharedCapUsd: number };
+  /** OpenRouter only: provider-reported cost next to the generation endpoint's actual cost. */
+  costCheck?: import('./providers/openrouter-cost.js').CostCheck;
 }
 
 export interface ListOptions {
