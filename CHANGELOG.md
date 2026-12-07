@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add `cpb_run`, the paid second step for native parents. It takes the same arguments as `cpb_prepare` plus `maxSpendUsd` and `userApprovedSpend: true`, so parents no longer copy the generated envelope between calls. `cpb_delegate` is unchanged for complete envelopes.
+- Declare an `outputSchema` for every parent tool, describe every `cpb_prepare`/`cpb_run` input field, and send MCP server instructions that state the two-step flow and where the result is.
+- Add a second plain-text summary block to each result (state, run ID, reported cost, review steps and the child output). The first text block stays the exact JSON of `structuredContent`.
+- Return execution errors from `cpb_delegate` and `cpb_run` as structured error results.
+
 ## 1.3.2 — 2026-10-29
 
 - Return matching redacted MCP structured and text results for preparation and delegation. Native parents can access task/result fields directly; existing text clients remain supported.

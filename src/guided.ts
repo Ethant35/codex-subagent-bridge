@@ -7,11 +7,12 @@ import {createSample,readTaskFile,validateLocalTask} from './local-commands.js';
 import {BridgeError,type Task} from './types.js';
 
 export const prepareSchema=z.object({
-  directory:z.string().min(1),instructions:z.string().min(1).max(100_000),
-  readablePaths:z.array(z.string()).max(1000).default([]),
-  writablePaths:z.array(z.string()).max(1000).default([]),
-  reviewBeforeApply:z.boolean().optional(),
-  model:z.string().default('deepseek/deepseek-v4.1-flash-1017'),
+  directory:z.string().min(1).describe('Absolute path of the existing project directory. Child file access is limited to the paths below.'),
+  instructions:z.string().min(1).max(100_000).describe('Complete instructions for the child model. Name the files it should read or write.'),
+  readablePaths:z.array(z.string()).max(1000).default([]).describe('Project-relative files the child may read, for example ["notes.txt"]. No absolute paths, "..", .git, .codex or .claude.'),
+  writablePaths:z.array(z.string()).max(1000).default([]).describe('Project-relative files the child may create or replace. List a file here and in readablePaths if the child must read it first.'),
+  reviewBeforeApply:z.boolean().optional().describe('true keeps edits as a proposal until the user runs cpb review and cpb apply. Recommended when writablePaths is not empty.'),
+  model:z.string().default('deepseek/deepseek-v4.1-flash-1017').describe('OpenRouter model ID with tool support. Default deepseek/deepseek-v4.1-flash-1017.'),
 }).strict();
 export function prepareTask(input:z.input<typeof prepareSchema>) {
   const value=prepareSchema.parse(input);
@@ -27,7 +28,7 @@ export function prepareTask(input:z.input<typeof prepareSchema>) {
   const validation=validateLocalTask(task);
   const next=validation.credentialStatus==='missing'
     ? `Credential ${validation.credentialSource} is missing. Make it available in the process environment that launches Codex, then run cpb doctor --provider ${task.provider} --human and prepare the task again. No inference has run.`
-    : 'Review the exact paths and instructions. Obtain explicit user consent to a finite maxSpendUsd before calling cpb_delegate. No inference has run.';
+    : 'Review the exact paths and instructions with the user. Obtain explicit user consent to a finite maxSpendUsd, then call cpb_run with the same arguments plus maxSpendUsd and userApprovedSpend: true. No inference has run.';
   return {task,validation,next};
 }
 export const shellQuote=(s:string)=>"'"+s.replaceAll("'","'\\''")+"'";

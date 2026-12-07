@@ -34,7 +34,7 @@ Apply checks the token, task permissions, staged hashes, original backups, and c
 
 Apply publishes only the authorized changes, then marks the run `COMPLETED`. Discard marks it `DISCARDED`. Both remove staged files and originals after the decision is saved. Run metadata and the child result remain private in the store. Discard does not refund inference cost.
 
-For native Codex, pass `reviewBeforeApply: true` to `cpb_prepare`, preserve it in `cpb_delegate`, and keep the normal spending consent. Ask Codex to return the run ID. Use the CLI yourself to inspect and decide. The child file broker has no apply tool, and the parent MCP server exposes no apply/discard tool.
+For native Codex, pass `reviewBeforeApply: true` to `cpb_prepare` and the same value to `cpb_run` (or preserve it in a `cpb_delegate` envelope), and keep the normal spending consent. Ask Codex to return the run ID. Use the CLI yourself to inspect and decide. The child file broker has no apply tool, and the parent MCP server exposes no apply/discard tool.
 
 Automatic publication remains the default for envelopes without this option. A pre-existing version 1 task remains valid. Older v1.2.1 code cannot inspect new review envelopes/states; do not downgrade a store containing them. See [Operations](../OPERATIONS.md#pending-reviews-v130) for backups and interrupted apply recovery.
 

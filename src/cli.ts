@@ -2,16 +2,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {prepareSchema,prepareTask,saveTask,start,consentedTask,humanOutput} from './guided.js';
+import {saveTask,start,consentedTask,humanOutput} from './guided.js';
 import {connectProject} from './project-connect.js';
 import { readTaskFile,validateLocalTask,createSample,diagnostics,recovery } from './local-commands.js';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema,ListToolsRequestSchema,McpError,ErrorCode } from '@modelcontextprotocol/sdk/types.js';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { taskSchema,parseTask } from './schema.js';
+import { parseTask } from './schema.js';
 import type { ToolConfig } from './file-tools.js';
 import { claudeDiagnostics } from './providers/claude.js';
 import { BridgeError } from './types.js';
@@ -52,28 +51,6 @@ Provider credentials come only from the process environment or official Claude C
 `;
 let human=false;
 function output(value:unknown) {process.stdout.write(human?humanOutput(redact(value)):JSON.stringify(redact(value),null,2)+'\n');}
-function mcpResult(value: object, isError = false) {
-  // Preserve text clients while giving native parents direct access to result fields.
-  const structuredContent = redact(value) as Record<string, unknown>;
-  return { content: [{ type: 'text' as const, text: JSON.stringify(structuredContent) }], structuredContent, isError };
-}
-async function mcp() {
-  const server=new McpServer({name:'codex-subagent-bridge',version:'1.3.2'});
-  server.registerTool('cpb_prepare',{description:'Prepare and validate a zero-budget OpenRouter envelope. Generates IDs and canonical paths. No inference, no files written. Ask user for spending consent before changing maxSpendUsd and calling cpb_delegate.',inputSchema:prepareSchema,annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:false,openWorldHint:false}},async args=>{
-    try{return mcpResult(prepareTask(args));}
-    catch(e){return mcpResult({error:{code:e instanceof BridgeError?e.code:'PREPARE_FAILED',message:e instanceof BridgeError?e.message:'Check the existing directory and explicit file paths.'}},true);}
-  });
-  const active=new Set<AbortController>();
-  const previousClose=server.server.onclose;
-  server.server.onclose=()=>{for(const controller of active)controller.abort();previousClose?.();};
-  server.registerTool('cpb_delegate',{description:'Delegate a bounded task to OpenRouter or official Claude. Returns the actual final child result and persisted execution status. File edits require explicit writable paths. Set reviewBeforeApply=true to retain a proposal for the user to review and apply or discard through the CLI.',inputSchema:taskSchema,annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:true}},async(args,extra)=>{
-    const controller=new AbortController();active.add(controller);
-    const abort=()=>controller.abort();extra.signal.addEventListener('abort',abort,{once:true});if(extra.signal.aborted)abort();
-    try {const [{delegate},{Store}]=await Promise.all([import('./runner.js'),import('./store.js')]);const run=await delegate(args,new Store(),controller.signal);return mcpResult(run,!['COMPLETED','AWAITING_REVIEW'].includes(run.state));}
-    finally{active.delete(controller);extra.signal.removeEventListener('abort',abort);}
-  });
-  await server.connect(new StdioServerTransport());
-}
 async function toolServer(file:string) {
   const st=fs.lstatSync(file);if(!st.isFile() || st.isSymbolicLink() || (st.mode&0o077))throw new BridgeError('UNSAFE_CAPABILITY','Capability must be a private regular file');
   const config=JSON.parse(fs.readFileSync(file,'utf8')) as ToolConfig;parseTask(config.task);
@@ -138,7 +115,7 @@ async function main() {
     }
     case 'diagnose':if(positionals[1]){const {Store}=await import('./store.js');output(diagnostics(new Store(),positionals[1]));}else output(diagnostics(undefined));break;
     case 'recovery':if(!positionals[1])throw new BridgeError('MISSING_ID','recovery requires a run ID');{const {Store}=await import('./store.js');output(recovery(new Store(),positionals[1]));}break;
-    case 'mcp':await mcp();break;
+    case 'mcp':{const {serveMcp}=await import('./mcp.js');await serveMcp();break;}
     case 'tool-server':if(!positionals[1])throw new BridgeError('MISSING_CAPABILITY','Capability path required');await toolServer(positionals[1]);break;
     case 'providers':output({providers:[{provider:'openrouter',backends:['api'],qualification:'historical-live-v1.2.1',currentSource:'offline-tested'},{provider:'claude',backends:['sdk','cli'],qualification:'experimental-unverified'}]});break;
     case 'models':if(values.provider!=='openrouter')throw new BridgeError('INVALID_PROVIDER','models requires --provider openrouter');{const {models}=await import('./providers/openrouter.js');output({models:await models()});}break;
@@ -148,7 +125,7 @@ async function main() {
         node:process.version,platform:process.platform,
         supported:process.platform!=='win32'&&Number(process.versions.node.split('.')[0])>=22,
         qualifiedEnvironment:process.platform==='darwin'&&process.arch==='arm64'&&process.version==='v22.13.1',
-        integration:'MCP stdio cpb_delegate',
+        integration:'MCP stdio cpb_prepare/cpb_run',
         ...(p!=='claude'?{openrouter:{
           apiKeyPresent:!!process.env.OPENROUTER_API_KEY,
           status:process.env.OPENROUTER_API_KEY?'UNVERIFIED':'MISSING_CREDENTIALS',
