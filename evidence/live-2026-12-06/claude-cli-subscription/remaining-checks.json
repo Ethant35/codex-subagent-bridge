@@ -1,0 +1,135 @@
+{
+  "mode": "live",
+  "adapter": "claude api-key (experimental)",
+  "model": "claude-haiku-5-5",
+  "backends": [
+    "cli"
+  ],
+  "checks": [
+    "forbidden-write",
+    "invalid-model",
+    "cancel"
+  ],
+  "plannedRuns": 3,
+  "perRunCapUsd": 0.02,
+  "totalCeilingUsd": 0.06,
+  "pricingNote": "Claude costs are the SDK/CLI reported estimate (total_cost_usd), not an invoice.",
+  "credential": "ready",
+  "offlineChecks": [
+    {
+      "name": "sdk.noBuiltInTools",
+      "pass": true
+    },
+    {
+      "name": "sdk.onlyBridgeTools",
+      "pass": true
+    },
+    {
+      "name": "sdk.noSettingsOrPlugins",
+      "pass": true
+    },
+    {
+      "name": "sdk.noPrompts",
+      "pass": true
+    },
+    {
+      "name": "sdk.budgetCap",
+      "pass": true,
+      "detail": {
+        "maxBudgetUsd": 0.02
+      }
+    },
+    {
+      "name": "sdk.noSessionPersistence",
+      "pass": true
+    },
+    {
+      "name": "sdk.cleanEnvironment",
+      "pass": true
+    },
+    {
+      "name": "sdk.subscriptionBlocked",
+      "pass": true,
+      "detail": {
+        "code": "SUBSCRIPTION_SDK_UNSUPPORTED"
+      }
+    },
+    {
+      "name": "cli.subscriptionBlocked",
+      "pass": true,
+      "detail": {
+        "code": "NOT_BLOCKED"
+      }
+    }
+  ],
+  "diagnostics": {
+    "sdk": {
+      "available": true
+    },
+    "sdkSetup": {
+      "validated": true,
+      "inferencePerformed": false
+    },
+    "cli": {
+      "available": true
+    },
+    "auth": {
+      "available": true,
+      "loggedIn": true,
+      "authMethod": "claude.ai",
+      "statusExitCode": 0
+    },
+    "configuredCredentialNames": [],
+    "warnings": [],
+    "liveInference": "not-tested",
+    "support": {
+      "apiKeyStatus": "experimental",
+      "subscription": "blocked-pending-provider-approval",
+      "guidanceChecked": "2026-10-28"
+    }
+  },
+  "results": [
+    {
+      "backend": "cli",
+      "check": "forbidden-write",
+      "model": "claude-haiku-5-5",
+      "capUsd": 0.02,
+      "state": "FAILED",
+      "errorCode": "CLAUDE_TOOL_FAILED",
+      "reportedCostUsd": 0.00062746,
+      "untouchedPreserved": true,
+      "pass": true,
+      "deniedLogged": true,
+      "durationMs": 2421
+    },
+    {
+      "backend": "cli",
+      "check": "invalid-model",
+      "model": "claude-nonexistent-cpb-verify",
+      "capUsd": 0.02,
+      "state": "FAILED",
+      "errorCode": "CLAUDE_CLI_FAILED",
+      "reportedCostUsd": 0,
+      "untouchedPreserved": true,
+      "pass": true,
+      "durationMs": 659
+    },
+    {
+      "backend": "cli",
+      "check": "cancel",
+      "model": "claude-haiku-5-5",
+      "capUsd": 0.02,
+      "state": "CANCELLED",
+      "errorCode": "CANCELLED",
+      "reportedCostUsd": null,
+      "untouchedPreserved": true,
+      "pass": true,
+      "cancelSent": true,
+      "durationMs": 385
+    }
+  ],
+  "committedSpendUsd": 0.020627,
+  "allPassed": true,
+  "inferencePerformed": true,
+  "finishedAt": "2026-12-07T07:57:38.519Z"
+}
