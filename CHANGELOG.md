@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix OpenRouter routing when the cheapest host is down. `max_price` was pinned to the catalog price, which equaled the cheapest host's rate, so every healthy host was excluded and requests returned HTTP 429. Both approved native-parent checks on 2026-12-06 hit this. The ceiling now comes from the cheapest three healthy, tool-capable hosts. Budget reservations use that ceiling, routing is cheapest-first, a failed lookup keeps the catalog price, and no healthy host means BLOCKED before inference.
 - Allow OpenRouter provider fallback among hosts of the same model, under the existing `max_price` ceiling. A live native-parent check on 2026-12-06 failed with `RATE_LIMITED` from one upstream host while dozens of other hosts were healthy. The bridge still makes no inference retries, sends no alternate model list and rejects a changed model.
 - Add `cpb_run`, the paid second step for native parents. It takes the same arguments as `cpb_prepare` plus `maxSpendUsd` and `userApprovedSpend: true`, so parents no longer copy the generated envelope between calls. `cpb_delegate` is unchanged for complete envelopes.
 - Declare an `outputSchema` for every parent tool, describe every `cpb_prepare`/`cpb_run` input field, and send MCP server instructions that state the two-step flow and where the result is.
