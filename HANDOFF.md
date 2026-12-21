@@ -1,18 +1,19 @@
 # Handoff: current state
 
-Author: Ethan. Updated 2026-12-06.
+Author: Ethan. Updated 2026-12-21.
 
 ## Released
 
 Latest release: [v1.3.2](https://github.com/Ethant35/codex-subagent-bridge/releases/tag/v1.3.2). Its records are `RELEASE_ARTIFACT.json`, `PUBLICATION_VERIFICATION.json` and `evidence/production-1.3.2`. Cut a new release only when Ethan asks.
 
-## Unreleased on main (PRs #16–#23)
+## Unreleased on main (PRs #16–#24)
 
 1. **Parent tool reliability (#16).** `cpb_run` takes the `cpb_prepare` arguments plus `maxSpendUsd` and `userApprovedSpend: true`. Every tool declares an `outputSchema` that also admits `{error}`. Inputs are described, the server sends instructions, and results add a plain summary block.
 2. **Parallel delegation (#17).** `cpb_run_parallel` and `cpb run-parallel` run 2–8 OpenRouter tasks, two at a time, under one shared cap with worst-case reservations. See `docs/parallel-delegation.md`.
 3. **Actual cost (#18).** `GET /api/v1/generation?id=` fills `costCheck`. A failed lookup is `unknown`, never zero. See `docs/actual-cost.md`.
 4. **Claude verification kit (#19).** `scripts/claude-live-verify.mjs` is a dry run unless paid mode gets an exact approved run count and a ceiling.
 5. **Routing fixes found live (#20, #21).** Provider fallback is on for the same model. The `max_price` ceiling now comes from the cheapest three healthy, tool-capable hosts instead of the catalog price. The catalog price equaled a down host's rate, which caused HTTP 429. Routing is cheapest-first. With no healthy host, the task is BLOCKED before inference.
+6. **Secret masking fix (#24).** Harmless settings with secret-like names no longer corrupt run records. A differential test shows real secrets are masked exactly as before. See `SECURITY.md`.
 
 ## Live evidence (approved 2026-12-06, `evidence/live-2026-12-06`)
 
@@ -26,7 +27,6 @@ The full suite has 225 tests, 23 existing external skips and 0 failures.
 ## Not verified
 
 - **Claude adapter: subscription CLI verified locally only.** Ethan approved using his subscription. The test ran 5 runs on `claude-haiku-5-5`, CLI backend only, from a local build with an uncommitted override. Results: read, forbidden-write, invalid-model and cancel passed. Edit-review reached `AWAITING_REVIEW` live, but its local apply step crashed on a harness artifact. The evidence is in `evidence/live-2026-12-06/claude-cli-subscription`. **Shipped code still blocks subscription routes.** Unblocking needs Anthropic's approval for this bridge. The SDK backend and API-key mode remain live-unverified.
-- **Open bug: redaction fragility.** `redact.ts` treats any environment value whose variable name contains KEY, TOKEN, SECRET, PASSWORD or CREDENTIAL as a secret, if the value is 4 or more characters. A harmless value such as `GIT_CREDENTIAL_HELPER=store` would therefore be redacted inside saved run records and could corrupt them (`STORE_CORRUPT`). This was found during the Claude check.
 - Live cancellation inside a batch, and a native parent delegating to Claude.
 
 ## Rules

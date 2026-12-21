@@ -145,6 +145,9 @@ export class Store {
 
   create(run: Run): void {
     validateRunRecord(run, run.id);
+    // The saved copy is masked. Refuse now, before any provider call, if that copy could not be read back.
+    try { validateRunRecord(redact(run), run.id); }
+    catch { throw new BridgeError('RECORD_NOT_STORABLE', 'Secret masking would make this run record unreadable. Remove the credential value from the task fields, or rename the environment variable that matches ordinary task text. No provider request was sent.', 'BLOCKED'); }
     const directory = this.dir(run.id);
     fs.mkdirSync(directory, { mode: 0o700 });
     try {
