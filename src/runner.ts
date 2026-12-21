@@ -10,11 +10,16 @@ import { BridgeError, type ProviderResult } from './types.js';
 import { runOpenRouter } from './providers/openrouter.js';
 import { runClaude } from './providers/claude.js';
 import { safeText } from './redact.js';
-import { saveProposal } from './review.js';
+import { saveCostCheck, saveProposal } from './review.js';
 import type { SpendPool } from './budget.js';
-import { checkActualCost } from './providers/openrouter-cost.js';
+import { checkActualCost, pendingCostCheck, type GenerationCharge } from './providers/openrouter-cost.js';
 
-export interface DelegateOptions { budget?: SpendPool; batch?: NonNullable<Run['batch']> }
+export interface DelegateOptions {
+  budget?: SpendPool;
+  batch?: NonNullable<Run['batch']>;
+  /** Receives one entry per request sent, so a caller can account for spend even when delegate throws. */
+  billing?: GenerationCharge[];
+}
 
 const POLL_FAILURE = new BridgeError('STORE_CANCEL_CHECK_FAILED', 'Could not check local cancellation state; execution stopped for safety.', 'FAILED');
 
@@ -69,7 +74,7 @@ export async function delegate(value: unknown, store = new Store(), externalSign
   let release: (() => void) | undefined;
   let capabilityPath: string | undefined;
   let finalizationError: BridgeError | undefined;
-  const billing: NonNullable<import('./types.js').ProviderContext['billing']> = [];
+  const billing = options.billing ?? [];
   try {
     while (!(release = store.acquire(run.id))) await delay(50, undefined, { signal: controller.signal });
     checkpoint();
@@ -118,11 +123,8 @@ export async function delegate(value: unknown, store = new Store(), externalSign
     process.removeListener('SIGTERM', cancel);
     process.removeListener('SIGINT', cancel);
 
-    // After the outcome is fixed and timers are cleared, so a slow lookup cannot change the run state.
-    if (task.provider === 'openrouter' && billing.length) {
-      try { run.costCheck = await checkActualCost(billing, process.env.OPENROUTER_API_KEY); }
-      catch { /* checkActualCost reports failures as unknown; never fail the run here. */ }
-    }
+    // Save the outcome with an unknown actual cost first. The lookup can take 10 seconds and the process may stop.
+    if (task.provider === 'openrouter' && billing.length) run.costCheck = pendingCostCheck(billing);
 
     let capabilityCleanupFailed = false;
     if (capabilityPath) {
@@ -179,6 +181,12 @@ export async function delegate(value: unknown, store = new Store(), externalSign
   }
 
   if (finalizationError) throw finalizationError;
+  if (run.costCheck) {
+    // The outcome is saved and the slot is free, so a slow or failed lookup cannot change the run state.
+    run.costCheck = await checkActualCost(billing, process.env.OPENROUTER_API_KEY);
+    try { run.updatedAt = saveCostCheck(store, run.id, run.costCheck) ?? run.updatedAt; }
+    catch { /* The saved record keeps an unknown actual cost, never zero. */ }
+  }
   return run;
 }
 

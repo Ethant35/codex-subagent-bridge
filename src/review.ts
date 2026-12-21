@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { atomicJSON, readPrivateFile } from './private-files.js';
 import { Workspace, readFileSafe, checkedPath } from './workspace.js';
 import { BridgeError, type Task } from './types.js';
-import type { Store } from './store.js';
+import type { Run, Store } from './store.js';
 import { redact } from './redact.js';
 
 const hash = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
@@ -106,6 +106,28 @@ function decide<T>(store: Store, id: string, action: () => T): T {
   }
   try { fs.writeFileSync(fd, String(process.pid)); fs.fsyncSync(fd); return action(); }
   finally { fs.closeSync(fd); fs.unlinkSync(file); }
+}
+
+/**
+ * Add a finished cost lookup to the current saved record. The user can apply or
+ * discard a proposal while the lookup runs, so share the decision lock and never
+ * write back an older state. Returns undefined when a decision is active; the
+ * saved actual cost then stays unknown.
+ */
+export function saveCostCheck(store: Store, id: string, costCheck: NonNullable<Run['costCheck']>): string | undefined {
+  const file = path.join(store.dir(id), 'review.lock');
+  let fd: number;
+  try { fd = fs.openSync(file, fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY, 0o600); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return undefined;
+    throw error;
+  }
+  try {
+    const run = store.get(id);
+    run.costCheck = costCheck;
+    store.save(run);
+    return run.updatedAt;
+  } finally { fs.closeSync(fd); fs.unlinkSync(file); }
 }
 
 function cleanup(store: Store, id: string): void {

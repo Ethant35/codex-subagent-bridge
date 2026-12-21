@@ -11,6 +11,7 @@ import {delegateBatch} from '../dist/batch.js';
 import {Store} from '../dist/store.js';
 import {parseTask} from '../dist/schema.js';
 import {runSummary, batchSummary} from '../dist/mcp.js';
+import {applyChanges, discardChanges, reviewChanges} from '../dist/review.js';
 import {humanOutput} from '../dist/guided.js';
 import {diagnostics} from '../dist/local-commands.js';
 
@@ -186,5 +187,91 @@ test('batch actual spend sums each task and becomes unknown if any lookup fails'
     assert.equal(batch.actualSpendUsd, null);
     assert.equal(batch.runs[0].costCheck.actualUsd, 0.00002, 'the other task still reports its own actual cost');
     assert.match(batchSummary(batch), /Actual spend \(OpenRouter generation lookup\): unknown/);
+  });
+});
+
+test('one lookup failure among many requests makes only the total unknown', async () => {
+  const charges = Array.from({length: 12}, (_, i) => ({id: `gen-m-${i}`, reportedUsd: 0.001}));
+  await withFetch(url => (url.endsWith('-7') ? new Response('', {status: 403}) : generation(new URL(url).searchParams.get('id'), 0.001)), async calls => {
+    const check = await checkActualCost(charges, KEY, fast);
+    assert.equal(calls.length, 12);
+    assert.deepEqual([check.actualUsd, check.status], [null, 'unknown']);
+    assert.deepEqual(check.generations.map(g => g.lookup), charges.map((_, i) => (i === 7 ? 'failed' : 'ok')));
+  });
+});
+
+test('a deadline that ends partway keeps the finished lookups and an unknown total', async () => {
+  const hang = init => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
+  await withFetch((url, init) => (url.endsWith('-0') ? generation('gen-d-0', 0.001) : hang(init)), async calls => {
+    const check = await checkActualCost([0, 1, 2].map(i => ({id: `gen-d-${i}`, reportedUsd: 0.001})), KEY, {timeoutMs: 100, retryDelaysMs: [1]});
+    assert.equal(calls.length, 2, 'no lookup starts after the deadline');
+    assert.deepEqual(check.generations.map(g => g.actualUsd), [0.001, null, null]);
+    assert.equal(check.actualUsd, null);
+  });
+});
+
+test('two requests with one generation ID make the total unknown, not double', async () => {
+  await withFetch(() => generation('gen-dup-1', 0.001), async calls => {
+    const check = await checkActualCost([{id: 'gen-dup-1', reportedUsd: 0.001}, {id: 'gen-dup-1', reportedUsd: 0.001}], KEY, fast);
+    assert.equal(calls.length, 1);
+    assert.deepEqual([check.actualUsd, check.status], [null, 'unknown']);
+  });
+});
+
+test('a task that spends money and then fails to finalize makes the batch actual cost unknown', async t => {
+  const f = fixture(t);
+  await withProvider(() => 0.00001, async () => {
+    const bad = task(f, 'a'), event = f.store.event.bind(f.store);
+    f.store.event = (id, type, detail) => { if (id === bad.taskId && detail?.state === 'COMPLETED') throw new Error('disk full'); event(id, type, detail); };
+    const batch = await delegateBatch([bad, task(f, 'b')], 0.05, f.store);
+    assert.deepEqual(batch.runs.map(r => r.error?.code ?? r.state), ['STORE_FINALIZE_FAILED', 'COMPLETED']);
+    assert.equal(batch.actualSpendUsd, null);
+    assert.equal(batch.runs[0].costCheck.reportedUsd, 0.00001);
+    assert.equal(batch.runs[0].costCheck.actualUsd, null);
+    assert.equal(f.store.get(bad.taskId).costCheck.actualUsd, null);
+  });
+});
+
+test('the outcome is saved and the slot is free before the cost lookup starts', async t => {
+  const f = fixture(t), one = task(f, 'a');
+  let during;
+  await withProvider(() => {
+    const release = f.store.acquire(randomUUID()), other = f.store.acquire(randomUUID());
+    during = {saved: f.store.get(one.taskId), slots: [!!release, !!other]};
+    release?.(); other?.();
+    return 0.00001;
+  }, async () => {
+    const run = await delegate(one, f.store);
+    assert.equal(during.saved.state, 'COMPLETED');
+    assert.deepEqual([during.saved.costCheck.actualUsd, during.saved.costCheck.generations[0].lookup], [null, 'pending']);
+    assert.deepEqual(during.slots, [true, true]);
+    assert.equal(run.costCheck.actualUsd, 0.00001);
+  });
+});
+
+test('a cost lookup that ends after apply or discard adds the cost and keeps the decision', async t => {
+  for (const decide of ['apply', 'discard']) {
+    const f = fixture(t), one = parseTask({...task(f, 'a'), allowedOperations: ['read_file', 'write_file'], writablePaths: ['b.txt'], reviewBeforeApply: true});
+    await withProvider(() => {
+      if (decide === 'apply') applyChanges(f.store, one.taskId, reviewChanges(f.store, one.taskId).reviewToken); else discardChanges(f.store, one.taskId);
+      return 0.00001;
+    }, async () => {
+      await delegate(one, f.store);
+      const saved = f.store.get(one.taskId);
+      assert.equal(saved.state, decide === 'apply' ? 'COMPLETED' : 'DISCARDED');
+      assert.equal(saved.costCheck.actualUsd, 0.00001);
+      assert.equal(fs.existsSync(path.join(f.store.dir(one.taskId), 'review.lock')), false);
+    });
+  }
+});
+
+test('a cost lookup that ends during an active decision leaves the saved cost unknown', async t => {
+  const f = fixture(t), one = parseTask({...task(f, 'a'), allowedOperations: ['read_file', 'write_file'], writablePaths: ['b.txt'], reviewBeforeApply: true});
+  const lock = path.join(f.store.dir(one.taskId), 'review.lock');
+  await withProvider(() => { fs.writeFileSync(lock, 'other', {mode: 0o600}); return 0.00001; }, async () => {
+    const run = await delegate(one, f.store);
+    assert.equal(run.costCheck.actualUsd, 0.00001);
+    assert.equal(f.store.get(one.taskId).costCheck.actualUsd, null);
+    assert.equal(fs.readFileSync(lock, 'utf8'), 'other', 'the other owner keeps its lock');
   });
 });

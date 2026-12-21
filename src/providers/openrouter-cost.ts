@@ -11,7 +11,7 @@ const RETRYABLE = new Set([404, 408, 425, 429, 500, 502, 503, 504, 524, 529]);
 const MAX_BODY = 1_000_000;
 
 export interface GenerationCharge { id: string | null; reportedUsd: number | null }
-export interface GenerationCheck extends GenerationCharge { actualUsd: number | null; lookup: 'ok' | 'failed' | 'no-id' }
+export interface GenerationCheck extends GenerationCharge { actualUsd: number | null; lookup: 'ok' | 'failed' | 'no-id' | 'pending' }
 export interface CostCheck {
   source: 'openrouter-generation';
   /** Sum of costs reported in completion responses; null when any is missing. */
@@ -57,19 +57,31 @@ async function lookup(id: string, key: string, signal: AbortSignal, delays: numb
   }
 }
 
+/** The value stored before a lookup ends. If the process stops first, the actual cost stays unknown. */
+export function pendingCostCheck(charges: GenerationCharge[]): CostCheck {
+  return summarize(charges.map(charge => ({ ...charge, actualUsd: null, lookup: 'pending' })));
+}
+
 export async function checkActualCost(charges: GenerationCharge[], key: string | undefined, options: CostLookupOptions = {}): Promise<CostCheck> {
   // A referenced timer (unlike AbortSignal.timeout) keeps the deadline alive even when nothing else holds the event loop.
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), options.timeoutMs ?? 10_000);
   const delays = options.retryDelaysMs ?? [500, 1000, 2000, 3000];
   const generations: GenerationCheck[] = [];
+  const seen = new Set<string>();
   try {
     for (const charge of charges) {
       if (!charge.id || !GENERATION_ID.test(charge.id) || !key) { generations.push({ ...charge, actualUsd: null, lookup: 'no-id' }); continue; }
-      const actualUsd = await lookup(charge.id, key, deadline.signal, delays);
+      // Two requests cannot share one generation. Counting it twice, or once, would be a guess.
+      const actualUsd = seen.has(charge.id) ? null : await lookup(charge.id, key, deadline.signal, delays);
+      seen.add(charge.id);
       generations.push({ ...charge, actualUsd, lookup: actualUsd === null ? 'failed' : 'ok' });
     }
   } finally { clearTimeout(timer); }
+  return summarize(generations);
+}
+
+function summarize(generations: GenerationCheck[]): CostCheck {
   const sum = (values: Array<number | null>) => values.some(v => v === null) ? null : values.reduce<number>((a, v) => a + v!, 0);
   const reportedUsd = sum(generations.map(g => g.reportedUsd));
   const actualUsd = generations.length ? sum(generations.map(g => g.actualUsd)) : null;

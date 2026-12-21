@@ -49,6 +49,8 @@ All source hashes are checked before publication. Do not edit the same paths con
 
 After the process stops, use `cpb recovery RUN_ID`. It compares actual current hashes with the journal and reports `original`, `published`, `diverged`, or `unreadable`. It never changes a source file. A crash between rename and journal update can make the recorded status lag the observed bytes. Preserve the store and current source first. Compare each file, then explicitly restore a backup only when `backupValid` is true. Preserve divergent user edits separately before any replacement. A newly created file has no original backup; decide whether to remove it after inspection. Legacy runs without a journal need manual comparison.
 
+A crash while a run is being created can leave a private `.create-*` folder in the store root. It is not a run, and no provider request was sent for it. Remove it only while all bridge processes are stopped.
+
 Storage failure may prevent the final run/error record from being written. A finalization error from the CLI/MCP is authoritative even if an older on-disk state says COMPLETED. Inspect source hashes and recovery artifacts before retrying, and use a fresh task ID. A retry can incur another charge. Local cancellation cannot guarantee that remote billing has stopped.
 
 ## Uninstall and cleanup

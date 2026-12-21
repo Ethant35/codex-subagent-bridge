@@ -149,12 +149,22 @@ export class Store {
     try { validateRunRecord(redact(run), run.id); }
     catch { throw new BridgeError('RECORD_NOT_STORABLE', 'Secret masking would make this run record unreadable. Remove the credential value from the task fields, or rename the environment variable that matches ordinary task text. No provider request was sent.', 'BLOCKED'); }
     const directory = this.dir(run.id);
-    fs.mkdirSync(directory, { mode: 0o700 });
+    // Build the record outside runs/, then move it in one step. A crash cannot leave a run with no record,
+    // which would make every later listing fail as corrupt.
+    const staging = fs.mkdtempSync(path.join(this.root, '.create-'));
     try {
-      assertPrivateDirectory(directory);
-      this.save(run);
+      assertPrivateDirectory(staging);
+      run.updatedAt = new Date().toISOString();
+      atomicJSON(path.join(staging, 'run.json'), run);
+      if (fs.existsSync(directory)) throw Object.assign(new Error('Run already exists'), { code: 'EEXIST' });
+      try { fs.renameSync(staging, directory); }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOTEMPTY') throw Object.assign(new Error('Run already exists'), { code: 'EEXIST' });
+        throw error;
+      }
+      syncDirectory(this.runsRoot);
     } catch (error) {
-      try { fs.rmSync(directory, { recursive: true, force: true }); } catch { /* preserve original error */ }
+      try { fs.rmSync(staging, { recursive: true, force: true }); } catch { /* preserve original error */ }
       throw error;
     }
   }
@@ -187,6 +197,8 @@ export class Store {
         message: 'Execution owner exited without a final result; edits were not confirmed',
       };
       this.save(record);
+      // The dead owner could not remove its unmasked task file.
+      try { fs.rmSync(path.join(directory, 'capability.json'), { force: true }); } catch { /* the state is already truthful */ }
     }
     return record;
   }
