@@ -4,6 +4,7 @@ import { SpendPool } from './budget.js';
 import { parseTask } from './schema.js';
 import { BridgeError, type Task } from './types.js';
 import type { Store, Run } from './store.js';
+import { pendingCostCheck, type GenerationCharge } from './providers/openrouter-cost.js';
 
 export const MAX_BATCH_TASKS = 8;
 /** Matches the two store execution slots, so a task's runtime clock starts close to when it can run. */
@@ -55,7 +56,7 @@ export function batchTasks(values: unknown[], sharedCapUsd: number): Task[] {
  * Run independent tasks concurrently under one shared cap. Each task keeps its
  * own run record, workspace, cancellation marker and result. A failure or
  * cancellation in one task does not stop the others. An aborted signal cancels
- * every task that has not finished.
+ * every task that has not finished. SIGINT and SIGTERM do the same.
  */
 export async function delegateBatch(tasks: Task[], sharedCapUsd: number, store: Store, signal?: AbortSignal): Promise<BatchResult> {
   const checked = batchTasks(tasks, sharedCapUsd);
@@ -64,24 +65,40 @@ export async function delegateBatch(tasks: Task[], sharedCapUsd: number, store: 
   const batchId = randomUUID();
   const runs: Run[] = new Array(checked.length);
   let next = 0;
+  // Each running task consumes a termination signal for itself. The batch must also stop its queued tasks.
+  const stop = new AbortController();
+  const cancel = () => stop.abort();
+  signal?.addEventListener('abort', cancel, { once: true });
+  if (signal?.aborted) cancel();
+  process.once('SIGTERM', cancel);
+  process.once('SIGINT', cancel);
   const worker = async () => {
     for (let i = next++; i < checked.length; i = next++) {
       const task = checked[i]!;
       const batch = { id: batchId, index: i, size: checked.length, sharedCapUsd };
+      const billing: GenerationCharge[] = [];
       try {
-        runs[i] = await delegate(task, store, signal, { budget: pool, batch });
+        runs[i] = await delegate(task, store, stop.signal, { budget: pool, batch, billing });
       } catch (error) {
         // delegate throws only before a record exists or when finalization fails; report it in place.
         const now = new Date().toISOString();
         runs[i] = {
           id: task.taskId, correlationId: task.correlationId, state: 'FAILED', task, instructionHash: '', pid: process.pid,
           createdAt: now, updatedAt: now, batch,
+          // The task may have spent money before it failed. Its actual cost is unknown, not zero.
+          ...(billing.length ? { costCheck: pendingCostCheck(billing) } : {}),
           error: { code: error instanceof BridgeError ? error.code : 'EXECUTION_ERROR', message: error instanceof BridgeError ? error.message : 'Execution failed' },
         };
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(BATCH_CONCURRENCY, checked.length) }, worker));
+  try {
+    await Promise.all(Array.from({ length: Math.min(BATCH_CONCURRENCY, checked.length) }, worker));
+  } finally {
+    signal?.removeEventListener('abort', cancel);
+    process.removeListener('SIGTERM', cancel);
+    process.removeListener('SIGINT', cancel);
+  }
   const reportedSpendUsd = pool.hasUnknownCost() ? null : pool.reportedUsd();
   // Runs that sent no request have no costCheck and cost nothing.
   const actual = runs.map(r => (r.costCheck ? r.costCheck.actualUsd : 0));

@@ -6,7 +6,7 @@ Author: Ethan. Updated 2026-12-21.
 
 Latest release: [v1.3.2](https://github.com/Ethant35/codex-subagent-bridge/releases/tag/v1.3.2). Its records are `RELEASE_ARTIFACT.json`, `PUBLICATION_VERIFICATION.json` and `evidence/production-1.3.2`. Cut a new release only when Ethan asks.
 
-## Unreleased on main (PRs #16–#25)
+## Unreleased on main (PRs #16–#26)
 
 1. **Parent tool reliability (#16).** `cpb_run` takes the `cpb_prepare` arguments plus `maxSpendUsd` and `userApprovedSpend: true`. Every tool declares an `outputSchema` that also admits `{error}`. Inputs are described, the server sends instructions, and results add a plain summary block.
 2. **Parallel delegation (#17).** `cpb_run_parallel` and `cpb run-parallel` run 2–8 OpenRouter tasks, two at a time, under one shared cap with worst-case reservations. See `docs/parallel-delegation.md`.
@@ -15,6 +15,7 @@ Latest release: [v1.3.2](https://github.com/Ethant35/codex-subagent-bridge/relea
 5. **Routing fixes found live (#20, #21).** Provider fallback is on for the same model. The `max_price` ceiling now comes from the cheapest three healthy, tool-capable hosts instead of the catalog price. The catalog price equaled a down host's rate, which caused HTTP 429. Routing is cheapest-first. With no healthy host, the task is BLOCKED before inference.
 6. **Secret masking fix (#24).** Harmless settings with secret-like names no longer corrupt run records. A differential test shows real secrets are masked exactly as before. See `SECURITY.md`.
 7. **Offline Claude CLI suite (#25).** A fake `claude` calls the real tool server through read, forbidden write, invalid model, mid-run cancel and edit-review-apply. On the old masking code it reproduces the 2026-12-06 apply crash. It proves the bridge side, not the real CLI.
+8. **Stress, crash and cost tests (#26).** They found and fixed these bugs: a signal on a batch started its queued paid tasks; a stop during the cost lookup lost a finished outcome; a failed finalization counted as $0; a crash during record creation broke `cpb runs`; a killed run kept its unmasked task file.
 
 ## Live evidence (approved 2026-12-06, `evidence/live-2026-12-06`)
 
@@ -23,12 +24,15 @@ Latest release: [v1.3.2](https://github.com/Ethant35/codex-subagent-bridge/relea
 
 ## Offline
 
-The full suite has 225 tests, 23 existing external skips and 0 failures.
+The full suite has 262 tests: 239 pass, 0 fail, 23 existing external skips.
 
 ## Not verified
 
-- **Claude adapter: subscription CLI verified locally only.** Ethan approved using his subscription. The test ran 5 runs on `claude-haiku-5-5`, CLI backend only, from a local build with an uncommitted override. Results: read, forbidden-write, invalid-model and cancel passed. Edit-review reached `AWAITING_REVIEW` live, but its local apply step crashed on a harness artifact. The evidence is in `evidence/live-2026-12-06/claude-cli-subscription`. **Shipped code still blocks subscription routes.** Unblocking needs Anthropic's approval for this bridge. The SDK backend and API-key mode remain live-unverified.
-- Live cancellation inside a batch, and a native parent delegating to Claude.
+These live checks are deferred. Each one needs Ethan's approval.
+
+- **Native parent with a successful child** on the fixed routing, and a **native parent that delegates to Claude**.
+- **Live cancellation inside a batch.**
+- **Claude SDK backend and API-key mode.** The subscription CLI was checked locally on 2026-12-06 with an uncommitted override (`evidence/live-2026-12-06/claude-cli-subscription`). Read, forbidden write, invalid model and cancel passed. Edit-review reached `AWAITING_REVIEW`, then apply crashed on the masking bug fixed in #24. The live apply has not been repeated. **Shipped code still blocks subscription routes**, and unblocking needs Anthropic's approval for this bridge.
 
 ## Rules
 

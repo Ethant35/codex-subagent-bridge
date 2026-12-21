@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Stop queued batch tasks on SIGINT or SIGTERM, and when an MCP client closes. Before, the signal cancelled only the two active tasks, and the batch then started its queued paid tasks.
+- Save a run's outcome before the actual-cost lookup. Before, a process that stopped during the lookup (up to 10 seconds) left finished work recorded as `OWNER_LOST`. The saved actual cost is unknown until the lookup ends. A review decision made during the lookup is kept.
+- Report a batch's actual cost as unknown when a task spent money and then failed to finalize. Before, that task counted as $0. Two requests with one generation ID also make the total unknown.
+- Create each run record in one step. Before, a crash during creation could leave a run folder with no record, and then `cpb runs` failed with `STORE_CORRUPT`.
+- Remove a dead owner's unmasked `capability.json` when its run is marked `OWNER_LOST`.
+- Add offline stress and crash tests for shared caps, process kills at every file rename, and cost accounting.
 - Report a deliberate refusal's own code when the CLI output shows one, for example `CLAUDE_UNEXPECTED_TOOL` instead of `PROCESS_CALLBACK_FAILED`.
 - Add a permanent offline suite for the Claude CLI adapter. A fake `claude` drives the real tool server through read, forbidden write, invalid model, mid-run cancel and edit-review-apply.
 - Fix run records corrupted by secret masking (`STORE_CORRUPT`). Harmless settings such as `GIT_CREDENTIAL_HELPER=store` or `MAX_OUTPUT_TOKENS=2026` no longer mask matching text, IDs, timestamps or paths. Real secrets are masked as before. A task whose masked record could not be read back is refused with `RECORD_NOT_STORABLE` before any provider request.
