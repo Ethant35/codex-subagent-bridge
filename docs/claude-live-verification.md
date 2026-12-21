@@ -49,6 +49,10 @@ Each run is capped at `min(--per-run-usd, remaining ceiling)`. A run with unknow
 
 Claude costs are the SDK/CLI's reported `total_cost_usd` estimate, not an invoice. Unlike OpenRouter, there is no per-generation actual-cost lookup.
 
+## Offline coverage
+
+`tests/claude-cli.test.mjs` runs the same five flows with a fake `claude` (`tests/fixtures/fake-claude.mjs`) that calls the real bridge tool server. It also runs this kit in paid mode against that fake. It proves the bridge side only. It does not show how the real CLI or a real model behaves.
+
 ## Not covered by this kit
 
 A native Codex parent delegating to Claude: `cpb_prepare`/`cpb_run` are OpenRouter-only, and Claude requires a full `cpb_delegate` envelope. Rate-limit reproduction is also not covered; it is never induced.

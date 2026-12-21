@@ -6,7 +6,7 @@ Author: Ethan. Updated 2026-12-21.
 
 Latest release: [v1.3.2](https://github.com/Ethant35/codex-subagent-bridge/releases/tag/v1.3.2). Its records are `RELEASE_ARTIFACT.json`, `PUBLICATION_VERIFICATION.json` and `evidence/production-1.3.2`. Cut a new release only when Ethan asks.
 
-## Unreleased on main (PRs #16–#24)
+## Unreleased on main (PRs #16–#25)
 
 1. **Parent tool reliability (#16).** `cpb_run` takes the `cpb_prepare` arguments plus `maxSpendUsd` and `userApprovedSpend: true`. Every tool declares an `outputSchema` that also admits `{error}`. Inputs are described, the server sends instructions, and results add a plain summary block.
 2. **Parallel delegation (#17).** `cpb_run_parallel` and `cpb run-parallel` run 2–8 OpenRouter tasks, two at a time, under one shared cap with worst-case reservations. See `docs/parallel-delegation.md`.
@@ -14,6 +14,7 @@ Latest release: [v1.3.2](https://github.com/Ethant35/codex-subagent-bridge/relea
 4. **Claude verification kit (#19).** `scripts/claude-live-verify.mjs` is a dry run unless paid mode gets an exact approved run count and a ceiling.
 5. **Routing fixes found live (#20, #21).** Provider fallback is on for the same model. The `max_price` ceiling now comes from the cheapest three healthy, tool-capable hosts instead of the catalog price. The catalog price equaled a down host's rate, which caused HTTP 429. Routing is cheapest-first. With no healthy host, the task is BLOCKED before inference.
 6. **Secret masking fix (#24).** Harmless settings with secret-like names no longer corrupt run records. A differential test shows real secrets are masked exactly as before. See `SECURITY.md`.
+7. **Offline Claude CLI suite (#25).** A fake `claude` calls the real tool server through read, forbidden write, invalid model, mid-run cancel and edit-review-apply. On the old masking code it reproduces the 2026-12-06 apply crash. It proves the bridge side, not the real CLI.
 
 ## Live evidence (approved 2026-12-06, `evidence/live-2026-12-06`)
 

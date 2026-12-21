@@ -123,8 +123,9 @@ export function runProcess(
     const emitLine = (line: string) => {
       try {
         options.onLine?.(line);
-      } catch {
-        failAndTerminate(new BridgeError('PROCESS_CALLBACK_FAILED', 'The process output callback failed.'));
+      } catch (error) {
+        // Keep a deliberate refusal's own code (for example CLAUDE_UNEXPECTED_TOOL).
+        failAndTerminate(error instanceof BridgeError ? error : new BridgeError('PROCESS_CALLBACK_FAILED', 'The process output callback failed.'));
       }
     };
 
