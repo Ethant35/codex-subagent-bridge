@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Use prompt caching for Claude models on OpenRouter tasks that have file tools. Each turn resends the whole conversation, and later turns now read it at the lower cache rate. Budget reservations use the higher cache-write rate. If any listed host has no known cache-write rate, a task with a spending cap runs without caching. `provider_response` events record cached and cache-write tokens.
 - Stop queued batch tasks on SIGINT or SIGTERM, and when an MCP client closes. Before, the signal cancelled only the two active tasks, and the batch then started its queued paid tasks.
 - Save a run's outcome before the actual-cost lookup. Before, a process that stopped during the lookup (up to 10 seconds) left finished work recorded as `OWNER_LOST`. The saved actual cost is unknown until the lookup ends. A review decision made during the lookup is kept.
 - Report a batch's actual cost as unknown when a task spent money and then failed to finalize. Before, that task counted as $0. Two requests with one generation ID also make the total unknown.
