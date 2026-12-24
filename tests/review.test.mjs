@@ -128,9 +128,10 @@ test('guided task CLI and prepare preserve review mode with zero budget',t=>{
   const f=fixture(t,{seed:false}),taskFile=path.join(f.root,'task.json');
   const r=f.run(['task','--directory',f.source,'--write','a.txt','--instructions','Propose edit','--output',taskFile,'--review-before-apply','--json']);assert.equal(r.status,0,r.stdout);const task=JSON.parse(fs.readFileSync(taskFile));assert.equal(task.reviewBeforeApply,true);assert.equal(task.maxSpendUsd,0);assert.equal(prepareTask({directory:f.source,instructions:'Edit',writablePaths:['a.txt'],reviewBeforeApply:true}).task.reviewBeforeApply,true);
 });
-test('Claude API-key mode passes the explicit key to the runtime',()=>{
+test('Claude subscription adapters block before any runtime or provider call; API-key remains explicit',()=>{
   const saved={...process.env};try{
     for(const key of Object.keys(process.env))if(/ANTHROPIC|CLAUDE/.test(key))delete process.env[key];
+    for(const backend of ['sdk','cli'])assert.throws(()=>validateClaudeCredentials({provider:'claude',backend,credentialMode:'subscription'}),{code:`SUBSCRIPTION_${backend.toUpperCase()}_UNSUPPORTED`,state:'BLOCKED'});
     process.env.ANTHROPIC_API_KEY='synthetic-api-key';assert.equal(validateClaudeCredentials({provider:'claude',backend:'cli',credentialMode:'api-key'}).env.ANTHROPIC_API_KEY,'synthetic-api-key');
   }finally{for(const key of Object.keys(process.env))if(!(key in saved))delete process.env[key];Object.assign(process.env,saved);}
 });
