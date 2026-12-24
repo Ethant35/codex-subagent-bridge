@@ -24,7 +24,9 @@ export interface BatchResult {
 
 /** Refuse batches whose tasks could race on the same project file. */
 export function assertIndependent(tasks: Task[]): void {
-  const abs = (t: Task, p: string) => path.join(t.workspaceRoot, p);
+  // A default macOS volume treats Draft.txt and draft.txt, or two Unicode forms of one name, as the same file.
+  // Compare folded names on every volume: a refused batch costs nothing, a lost edit was paid for.
+  const abs = (t: Task, p: string) => path.join(t.workspaceRoot, p).normalize('NFC').toLowerCase();
   const writers = new Map<string, number>();
   tasks.forEach((t, i) => {
     for (const p of t.writablePaths) {
