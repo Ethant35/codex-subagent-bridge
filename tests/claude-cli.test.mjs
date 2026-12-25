@@ -43,7 +43,7 @@ function fixture(t, scenario) {
     delegate: (task, extra = {}) => { const r = spawnSync(process.execPath, args(task), {env: {...env, ...extra}, encoding: 'utf8', timeout: 45000}); return {status: r.status, run: JSON.parse(r.stdout), text: r.stdout + r.stderr}; },
     start: task => { const child = spawn(process.execPath, args(task), {env}); let out = ''; child.stdout.on('data', d => { out += d; }); return {child, done: new Promise(r => child.on('close', status => r({status, run: JSON.parse(out)})))}; },
     runFile: (id, n) => path.join(state, 'runs', id, n),
-    events: id => fs.readFileSync(path.join(state, 'runs', id, 'events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse),
+    events: id => fs.readFileSync(path.join(state, 'runs', id, 'events.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse), // The file exists before its first line does.
     invocations: () => { const p = path.join(home, 'invocations.jsonl'); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim().split('\n').map(JSON.parse) : []; },
   };
   return f;
