@@ -14,8 +14,11 @@ function run(args, extraEnv = {}) {
   const guard = path.join(root, 'no-network.mjs');
   fs.writeFileSync(guard, "globalThis.fetch=async()=>{throw new Error('NETWORK_DISABLED');};\n");
   try {
-    // PATH holds only node, so no claude CLI can be found or launched.
-    const env = {PATH: path.dirname(process.execPath), HOME: root, TMPDIR: root, NODE_OPTIONS: `--import=${guard}`, ...extraEnv};
+    // PATH holds only a link to node. The folder that holds node can also hold a real claude CLI.
+    const bin = path.join(root, 'bin');
+    fs.mkdirSync(bin);
+    fs.symlinkSync(process.execPath, path.join(bin, 'node'));
+    const env = {PATH: bin, HOME: root, TMPDIR: root, NODE_OPTIONS: `--import=${guard}`, ...extraEnv};
     const r = spawnSync(process.execPath, [script, ...args], {env, encoding: 'utf8', timeout: 60000});
     return {status: r.status, data: JSON.parse(r.stdout), stderr: r.stderr};
   } finally { fs.rmSync(root, {recursive: true, force: true}); }

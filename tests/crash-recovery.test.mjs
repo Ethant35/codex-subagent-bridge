@@ -129,9 +129,12 @@ test('a kill during the cost lookup keeps the finished outcome, with actual cost
 
 test('a decision made during the cost lookup is not overwritten when the lookup ends', async t => {
   const f = fixture(t), task = f.task(f.names, {reviewBeforeApply: true});
-  const p = f.start(f.args(task), {lookup: 'hang'});
+  const decided = path.join(f.root, 'decided');
+  const p = f.start(f.args(task), {lookup: {until: decided}});
   await until(() => f.log('lookup'), 'the lookup');
   assert.equal(f.cpb('apply', task.taskId, '--review-token', f.cpb('review', task.taskId).reviewToken).state, 'COMPLETED');
+  assert.equal(p.child.exitCode, null, 'the lookup is still open when the decision is saved');
+  fs.writeFileSync(decided, '');
   assert.equal((await p.done).code, 0);
   const run = f.cpb('inspect', task.taskId);
   assert.equal(run.state, 'COMPLETED');

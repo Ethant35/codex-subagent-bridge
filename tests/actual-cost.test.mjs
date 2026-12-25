@@ -97,6 +97,28 @@ test('the lookup deadline bounds a hanging endpoint', async () => {
   });
 });
 
+test('the default deadline and retry schedule end a lookup, checked on a mocked clock', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+  await withFetch((url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason))), async () => {
+    let check;
+    const pending = checkActualCost([{id: 'gen-hung-1', reportedUsd: 0.001}], KEY).then(c => { check = c; });
+    await settle(); t.mock.timers.tick(9999); await settle();
+    assert.equal(check, undefined, 'the lookup may use the whole 10 s');
+    t.mock.timers.tick(1); await settle();
+    assert.equal(check?.actualUsd, null, 'a hung lookup ends at 10 s');
+    await pending;
+  });
+  await withFetch(() => new Response('', {status: 500}), async calls => {
+    let check;
+    const pending = checkActualCost([{id: 'gen-down-1', reportedUsd: 0.001}], KEY).then(c => { check = c; });
+    for (const wait of [500, 1000, 2000, 3000]) { await settle(); t.mock.timers.tick(wait); }
+    await settle();
+    assert.deepEqual([calls.length, check?.status], [5, 'unknown'], 'one request and four retries, then unknown');
+    await pending;
+  });
+});
+
 // --- Runner integration -----------------------------------------------------
 
 const MODEL = 'test/cost-model';
@@ -182,7 +204,7 @@ test('batch actual spend sums each task and becomes unknown if any lookup fails'
     assert.equal(batch.actualSpendUsd, 0.00004);
     assert.match(batchSummary(batch), /Actual spend \(OpenRouter generation lookup\): \$0\.00004/);
   });
-  await withProvider(name => (name === 'b' ? {status: 500} : 0.00002), async () => {
+  await withProvider(name => (name === 'b' ? {status: 401} : 0.00002), async () => {
     const batch = await delegateBatch([task(f, 'a'), task(f, 'b')], 0.05, f.store);
     assert.equal(batch.actualSpendUsd, null);
     assert.equal(batch.runs[0].costCheck.actualUsd, 0.00002, 'the other task still reports its own actual cost');

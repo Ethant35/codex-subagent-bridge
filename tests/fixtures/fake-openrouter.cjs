@@ -1,5 +1,6 @@
 // Offline OpenRouter for whole-process tests, loaded with --require. CPB_FAKE holds the scenario:
-//   hang: chat requests never answer    lookup: "ok" | "hang" | HTTP status
+//   hang: chat requests never answer    lookup: "ok" | "hang" | HTTP status | {until: file}
+//   lookup {until}: the lookup stays open until the file exists, then fails with 401
 //   killAtRename: SIGKILL this process just before its Nth file rename    log: request log that survives a crash
 // The child writes every file named in the instructions ("Write a.txt b.txt"), then answers.
 const fs = require('node:fs');
@@ -17,6 +18,10 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.includes('/generation?id=')) {
     log('lookup');
     if (scenario.lookup === 'hang') return never(init.signal);
+    if (scenario.lookup?.until) {
+      while (!fs.existsSync(scenario.lookup.until)) { init.signal.throwIfAborted(); await new Promise(r => setTimeout(r, 10)); }
+      return new Response('', {status: 401});
+    }
     if (typeof scenario.lookup === 'number') return new Response('', {status: scenario.lookup});
     return Response.json({data: {id: new URL(url).searchParams.get('id'), total_cost: 0.001}});
   }
