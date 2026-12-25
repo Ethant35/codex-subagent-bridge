@@ -179,6 +179,12 @@ test('batches refuse shared write targets, cross reads, bad sizes and bad caps b
   assert.throws(() => batchTasks(conflict, 0.1), /BATCH_PATH_CONFLICT|both write/);
   const crossRead = [task(f, 'a'), task(f, 'b', {readablePaths: ['b.txt', 'a-out.txt']})];
   assert.throws(() => batchTasks(crossRead, 0.1), /reads a-out.txt/);
+  const otherCase = [task(f, 'a'), task(f, 'b', {writablePaths: ['A-Out.txt']})];
+  assert.throws(() => batchTasks(otherCase, 0.1), /both write A-Out.txt/);
+  const otherCaseRead = [task(f, 'a'), task(f, 'b', {readablePaths: ['b.txt', 'A-OUT.txt']})];
+  assert.throws(() => batchTasks(otherCaseRead, 0.1), /reads A-OUT.txt/);
+  const otherUnicode = [task(f, 'a', {writablePaths: ['caf\u00e9.txt']}), task(f, 'b', {writablePaths: ['cafe\u0301.txt']})];
+  assert.throws(() => batchTasks(otherUnicode, 0.1), /both write/);
   assert.throws(() => batchTasks([task(f, 'a')], 0.1), /2 to 8/);
   assert.throws(() => batchTasks(Array.from({length: 9}, () => task(f, 'a', {writablePaths: [], allowedOperations: ['read_file']})), 0.1), /2 to 8/);
   for (const cap of [0, -1, NaN, Infinity, 1001]) assert.throws(() => batchTasks([task(f, 'a'), task(f, 'b')], cap), /Shared cap/);
