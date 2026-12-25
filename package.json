@@ -34,7 +34,7 @@
   "scripts": {
     "build": "tsc && chmod +x dist/cli.js",
     "check": "tsc --noEmit",
-    "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
+    "test": "npm run build && node --test --test-concurrency=4 tests/*.test.mjs",
     "prepack": "npm run build"
   },
   "dependencies": {

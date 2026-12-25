@@ -13,7 +13,7 @@ The batch result reports `reportedSpendUsd`, the sum of provider-reported costs.
 
 ## Independence and concurrency
 
-The bridge refuses a batch with `BATCH_PATH_CONFLICT` before it creates any state if two tasks write the same file or if one task reads a file another task writes. Run dependent tasks in sequence instead.
+The bridge refuses a batch with `BATCH_PATH_CONFLICT` before it creates any state if two tasks write the same file or if one task reads a file another task writes. Names that differ only in letter case or Unicode form count as the same file. Run dependent tasks in sequence instead.
 
 At most two tasks run at once. This matches the store's two execution slots. Each task's `maxRuntimeMs` clock starts when that task starts. Other processes that share `CPB_HOME` compete for the same two slots.
 
